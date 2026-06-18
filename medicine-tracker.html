@@ -1,0 +1,1995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>MediCare | ဆေးသတိပေး | 薬リマインダー</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.0.4/tesseract.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --primary:#2563eb;--primary-light:#dbeafe;--primary-dark:#1d4ed8;
+  --success:#16a34a;--success-light:#dcfce7;
+  --warning:#d97706;--warning-light:#fef3c7;
+  --danger:#dc2626;--danger-light:#fee2e2;
+  --purple:#7c3aed;--purple-light:#ede9fe;
+  --bg:#f1f5f9;--card:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;
+  --radius:14px;--shadow:0 1px 4px rgba(0,0,0,0.08);--shadow-md:0 4px 12px rgba(0,0,0,0.1);
+  --nav-h:64px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+/* ── LAYOUT ── */
+.app-shell{display:none;flex-direction:column;min-height:100vh;}
+.app-shell.visible{display:flex;}
+.header{background:linear-gradient(135deg,#1e40af,#2563eb);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(37,99,235,.3);}
+.header-left{display:flex;align-items:center;gap:10px;}
+.header-icon{font-size:26px;}
+.header-title{font-size:18px;font-weight:700;line-height:1.2;}
+.header-sub{font-size:11px;opacity:.8;}
+.header-right{display:flex;align-items:center;gap:8px;}
+.lang-sw{display:flex;gap:3px;background:rgba(255,255,255,.15);border-radius:8px;padding:3px;}
+.lang-btn{background:none;border:none;color:rgba(255,255,255,.7);font-size:11px;font-weight:700;padding:3px 8px;border-radius:5px;cursor:pointer;transition:.2s;}
+.lang-btn.active{background:#fff;color:var(--primary);}
+.profile-avatar-btn{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.5);font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:rgba(255,255,255,.2);color:#fff;}
+
+.main-scroll{flex:1;overflow-y:auto;padding:16px 16px 80px;}
+@media(min-width:600px){.main-scroll{padding:20px 24px 88px;}}
+@media(min-width:900px){.main-scroll{max-width:720px;margin:0 auto;padding:24px 0 88px;}}
+
+.page{display:none;}
+.page.active{display:block;}
+
+/* ── BOTTOM NAV ── */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:8px 0 max(env(safe-area-inset-bottom,0px),8px);z-index:100;}
+.nav-btn{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:none;cursor:pointer;padding:4px 16px;border-radius:10px;color:var(--muted);font-size:10px;font-weight:600;transition:.2s;min-width:60px;}
+.nav-icon{font-size:22px;line-height:1;}
+.nav-btn.active{color:var(--primary);}
+
+/* ── LOGIN SCREEN ── */
+.login-screen{display:none;min-height:100vh;background:linear-gradient(160deg,#1e3a8a 0%,#2563eb 50%,#0e7490 100%);align-items:center;justify-content:center;padding:24px 16px;}
+.login-screen.visible{display:flex;}
+.login-card{background:#fff;border-radius:24px;padding:32px 28px;width:100%;max-width:420px;box-shadow:0 20px 60px rgba(0,0,0,.25);}
+.login-logo{text-align:center;margin-bottom:24px;}
+.login-logo-icon{font-size:56px;}
+.login-logo-title{font-size:24px;font-weight:800;color:var(--primary);margin-top:6px;}
+.login-logo-sub{font-size:13px;color:var(--muted);margin-top:2px;}
+.login-tabs{display:flex;background:var(--bg);border-radius:10px;padding:4px;margin-bottom:24px;}
+.login-tab{flex:1;padding:8px;border:none;background:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;color:var(--muted);transition:.2s;}
+.login-tab.active{background:#fff;color:var(--primary);box-shadow:var(--shadow);}
+.form-group{margin-bottom:14px;}
+.form-label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:5px;}
+.form-input,.form-select{width:100%;border:1.5px solid var(--border);border-radius:10px;padding:11px 14px;font-size:14px;color:var(--text);outline:none;transition:.2s;font-family:inherit;background:#fff;}
+.form-input:focus,.form-select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.1);}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;border-radius:10px;padding:11px 18px;font-size:14px;font-weight:700;cursor:pointer;transition:.2s;font-family:inherit;text-decoration:none;}
+.btn-primary{background:var(--primary);color:#fff;}
+.btn-primary:hover{background:var(--primary-dark);}
+.btn-success{background:var(--success);color:#fff;}
+.btn-danger{background:var(--danger);color:#fff;}
+.btn-ghost{background:transparent;color:var(--muted);border:1.5px solid var(--border);}
+.btn-ghost:hover{background:var(--bg);}
+.btn-purple{background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;}
+.btn-sm{padding:7px 12px;font-size:13px;}
+.btn-full{width:100%;}
+.btn-icon{padding:8px;min-width:36px;}
+.err-msg{color:var(--danger);font-size:13px;margin-top:6px;display:none;}
+.err-msg.show{display:block;}
+.divider{text-align:center;color:var(--muted);font-size:12px;margin:16px 0;position:relative;}
+.divider::before{content:'';position:absolute;top:50%;left:0;right:0;height:1px;background:var(--border);}
+.divider span{background:#fff;padding:0 10px;position:relative;}
+
+/* ── PROFILE PICKER ── */
+.profile-screen{display:none;min-height:100vh;background:linear-gradient(160deg,#1e3a8a,#2563eb 60%,#0e7490);align-items:center;justify-content:center;padding:24px 16px;}
+.profile-screen.visible{display:flex;}
+.profile-card{background:#fff;border-radius:24px;padding:28px 24px;width:100%;max-width:420px;box-shadow:0 20px 60px rgba(0,0,0,.25);}
+.profile-title{font-size:20px;font-weight:800;text-align:center;margin-bottom:6px;}
+.profile-sub{font-size:13px;color:var(--muted);text-align:center;margin-bottom:20px;}
+.profile-list{display:grid;gap:10px;margin-bottom:16px;}
+.profile-item{display:flex;align-items:center;gap:14px;background:var(--bg);border:2px solid transparent;border-radius:12px;padding:14px;cursor:pointer;transition:.2s;}
+.profile-item:hover{border-color:var(--primary);background:var(--primary-light);}
+.profile-avatar{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;}
+.profile-name{font-weight:700;font-size:15px;}
+.profile-email{font-size:12px;color:var(--muted);}
+.profile-add-btn{display:flex;align-items:center;justify-content:center;gap:8px;border:2px dashed var(--border);border-radius:12px;padding:14px;cursor:pointer;color:var(--muted);font-size:14px;font-weight:600;background:none;width:100%;transition:.2s;}
+.profile-add-btn:hover{border-color:var(--primary);color:var(--primary);}
+.logout-link{text-align:center;margin-top:12px;}
+.logout-link button{background:none;border:none;color:var(--muted);font-size:13px;cursor:pointer;text-decoration:underline;}
+
+/* ── ALERT BANNER ── */
+.alert-banner{background:var(--warning-light);border:1px solid #fbbf24;border-radius:var(--radius);padding:11px 14px;margin-bottom:14px;display:flex;align-items:center;gap:10px;font-size:13px;color:#92400e;cursor:pointer;}
+.alert-banner.hidden{display:none;}
+
+/* ── SECTION ── */
+.section{margin-bottom:22px;}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.section-title{font-size:15px;font-weight:700;display:flex;align-items:center;gap:7px;}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--border);overflow:hidden;}
+
+/* ── TODAY ── */
+.today-hero{background:linear-gradient(135deg,#0f766e,#0d9488);border-radius:var(--radius);padding:18px;color:#fff;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;}
+.today-date{font-size:12px;opacity:.85;margin-bottom:3px;}
+.today-greeting{font-size:20px;font-weight:800;}
+.today-count{font-size:12px;opacity:.85;margin-top:3px;}
+.today-icon{font-size:44px;}
+.progress-bar{background:rgba(255,255,255,.3);border-radius:20px;height:7px;margin-top:10px;overflow:hidden;}
+.progress-fill{background:#fff;height:100%;border-radius:20px;transition:width .5s;}
+
+/* ── MED ITEM ── */
+.med-item{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;gap:12px;align-items:flex-start;}
+.med-item:last-child{border-bottom:none;}
+.med-color{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.med-info{flex:1;min-width:0;}
+.med-name{font-size:15px;font-weight:700;margin-bottom:2px;}
+.med-dosage{font-size:12px;color:var(--muted);margin-bottom:5px;}
+.med-notes{font-size:12px;color:var(--muted);font-style:italic;margin-bottom:5px;}
+.med-times{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px;}
+.med-time-badge{background:var(--primary-light);color:var(--primary);border-radius:20px;padding:2px 9px;font-size:11px;font-weight:600;}
+.med-actions{display:flex;gap:5px;flex-shrink:0;}
+.taken-badge{display:flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid transparent;transition:.2s;user-select:none;}
+.taken-badge.done{background:var(--success-light);color:var(--success);border-color:#86efac;}
+.taken-badge.pending{background:var(--warning-light);color:var(--warning);border-color:#fbbf24;}
+
+/* ── EMPTY STATE ── */
+.empty-state{text-align:center;padding:40px 20px;color:var(--muted);}
+.empty-icon{font-size:44px;margin-bottom:10px;}
+.empty-title{font-size:17px;font-weight:700;margin-bottom:5px;color:var(--text);}
+.empty-sub{font-size:13px;}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;}
+@media(min-width:600px){.modal-overlay{align-items:center;}}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal{background:#fff;border-radius:20px 20px 0 0;padding:20px 20px 32px;width:100%;max-width:500px;max-height:92vh;overflow-y:auto;transform:translateY(30px);transition:transform .25s;}
+@media(min-width:600px){.modal{border-radius:20px;padding:24px;}}
+.modal-overlay.open .modal{transform:translateY(0);}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+.modal-title{font-size:18px;font-weight:800;}
+.modal-close{background:var(--bg);border:none;border-radius:8px;width:34px;height:34px;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--muted);}
+.form-grid{display:grid;gap:12px;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+@media(max-width:400px){.form-row{grid-template-columns:1fr;}}
+.form-textarea{width:100%;border:1.5px solid var(--border);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--text);outline:none;transition:.2s;font-family:inherit;resize:vertical;min-height:64px;background:#fff;}
+.form-textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.1);}
+.times-container{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px;}
+.time-tag{display:flex;align-items:center;gap:5px;background:var(--primary-light);color:var(--primary);border-radius:20px;padding:4px 10px;font-size:12px;font-weight:500;}
+.time-tag button{background:none;border:none;color:var(--primary);cursor:pointer;font-size:15px;line-height:1;padding:0;}
+.time-add-row{display:flex;gap:8px;margin-top:8px;}
+
+/* ── SEARCH ── */
+.search-wrap{position:relative;margin-bottom:12px;}
+.search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:15px;}
+.search-input{padding-left:36px;}
+
+/* ── LOOKUP ── */
+.lookup-result{background:var(--card);border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow);padding:18px;margin-top:12px;}
+.lookup-name{font-size:20px;font-weight:800;margin-bottom:3px;}
+.lookup-class{font-size:12px;color:var(--muted);margin-bottom:12px;}
+.info-block{background:var(--bg);border-radius:8px;padding:11px;margin-bottom:9px;}
+.info-block-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:5px;}
+.info-block-body{font-size:13px;line-height:1.6;}
+
+/* ── SCAN ── */
+.scan-upload-area{border:2px dashed #a855f7;border-radius:10px;padding:22px;text-align:center;cursor:pointer;color:var(--purple);font-weight:600;font-size:14px;transition:.2s;margin-bottom:12px;}
+.scan-upload-area:hover{background:#f5f3ff;}
+.scan-preview-wrap{background:#0f172a;border-radius:10px;overflow:hidden;min-height:140px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;}
+.scan-preview-wrap img{max-width:100%;max-height:260px;object-fit:contain;display:block;}
+.ocr-progress{background:var(--border);border-radius:20px;height:6px;margin:10px 0;overflow:hidden;}
+.ocr-progress-fill{background:linear-gradient(90deg,#7c3aed,#a855f7);height:100%;border-radius:20px;transition:width .3s;}
+.detected-card{background:var(--bg);border:1.5px solid var(--border);border-radius:10px;padding:13px;margin-bottom:9px;cursor:pointer;position:relative;}
+.detected-card.selected{border-color:var(--primary);background:var(--primary-light);}
+.detected-check{position:absolute;top:11px;right:11px;width:21px;height:21px;border-radius:50%;border:2px solid var(--border);background:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;transition:.2s;}
+.detected-card.selected .detected-check{background:var(--primary);border-color:var(--primary);color:#fff;}
+.detected-name{font-size:14px;font-weight:700;margin-bottom:3px;}
+.detected-detail{font-size:12px;color:var(--muted);}
+.schedule-badge{display:inline-block;background:#ede9fe;color:#6d28d9;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:600;margin-bottom:8px;}
+.raw-text-box{background:#0f172a;color:#94a3b8;border-radius:8px;padding:10px;font-size:10px;font-family:monospace;white-space:pre-wrap;max-height:100px;overflow-y:auto;margin-top:8px;display:none;}
+.raw-toggle{font-size:11px;color:var(--muted);cursor:pointer;text-decoration:underline;margin-top:6px;display:inline-block;}
+
+/* ── PROFILE DROPDOWN ── */
+.profile-dropdown{position:absolute;top:58px;right:12px;background:#fff;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.15);padding:6px;min-width:220px;z-index:150;display:none;}
+.profile-dropdown.open{display:block;}
+.pd-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;transition:.15s;font-size:14px;}
+.pd-item:hover{background:var(--bg);}
+.pd-avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.pd-divider{height:1px;background:var(--border);margin:4px 6px;}
+.pd-label{color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding:6px 12px 2px;}
+
+/* ── COLORS ── */
+.c-blue{background:#dbeafe;}.c-green{background:#dcfce7;}.c-purple{background:#f3e8ff;}.c-orange{background:#ffedd5;}.c-pink{background:#fce7f3;}.c-cyan{background:#cffafe;}
+
+/* ── NOTIF POPUP ── */
+.notif-popup{position:fixed;bottom:76px;right:12px;background:#fff;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.13);padding:14px 16px;max-width:300px;z-index:300;border-left:4px solid var(--primary);transform:translateX(120%);transition:transform .3s;}
+.notif-popup.show{transform:translateX(0);}
+.notif-title{font-weight:700;font-size:14px;margin-bottom:3px;}
+.notif-body{font-size:12px;color:var(--muted);}
+.notif-close{position:absolute;top:6px;right:8px;background:none;border:none;font-size:17px;cursor:pointer;color:var(--muted);}
+
+/* ── HOME MED SUMMARY ── */
+.home-med-row{display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--border);}
+.home-med-row:last-child{border-bottom:none;}
+.home-med-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.home-med-name{font-size:14px;font-weight:600;flex:1;}
+.home-med-times{font-size:11px;color:var(--muted);}
+/* ── OTC PURCHASE ── */
+.otc-item{padding:13px 16px;border-bottom:1px solid var(--border);display:flex;gap:11px;align-items:flex-start;}
+.otc-item:last-child{border-bottom:none;}
+.otc-icon{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,#dcfce7,#bbf7d0);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.otc-info{flex:1;min-width:0;}
+.otc-name{font-size:14px;font-weight:700;}
+.otc-meta{font-size:12px;color:var(--muted);margin-top:2px;}
+.otc-purpose{font-size:12px;color:var(--success);font-weight:600;background:var(--success-light);display:inline-block;padding:1px 7px;border-radius:20px;margin-top:3px;}
+/* ── HISTORY ── */
+.history-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--border);margin-bottom:14px;overflow:hidden;cursor:pointer;transition:box-shadow .2s;}
+.history-card:hover{box-shadow:var(--shadow-md);}
+.history-top{padding:14px 16px;display:flex;gap:12px;align-items:flex-start;}
+.history-icon{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#dbeafe,#bfdbfe);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.history-info{flex:1;min-width:0;}
+.history-date{font-size:11px;color:var(--muted);font-weight:600;margin-bottom:2px;}
+.history-clinic{font-size:15px;font-weight:800;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.history-disease{font-size:12px;color:var(--primary);font-weight:600;background:var(--primary-light);display:inline-block;padding:2px 8px;border-radius:20px;margin-bottom:4px;}
+.history-meta{font-size:12px;color:var(--muted);}
+.history-actions{display:flex;gap:5px;flex-shrink:0;}
+.history-meds{padding:0 16px 14px;border-top:1px solid var(--border);background:#fafbfc;}
+.history-meds-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);padding:10px 0 6px;}
+.hmed-row{display:flex;align-items:flex-start;gap:8px;margin-bottom:7px;}
+.hmed-dot{width:7px;height:7px;border-radius:50%;background:var(--primary);flex-shrink:0;margin-top:5px;}
+.hmed-name{font-size:13px;font-weight:600;}
+.hmed-purpose{font-size:12px;color:var(--muted);}
+.history-filter{display:flex;gap:7px;margin-bottom:14px;overflow-x:auto;padding-bottom:4px;}
+.filter-chip{flex-shrink:0;padding:5px 13px;border-radius:20px;border:1.5px solid var(--border);background:var(--card);font-size:12px;font-weight:600;cursor:pointer;color:var(--muted);transition:.2s;}
+.filter-chip.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+.hform-meds-list{display:grid;gap:8px;margin-bottom:8px;}
+.hmed-entry{display:flex;gap:8px;align-items:flex-start;background:var(--bg);border-radius:9px;padding:10px;}
+.hmed-entry-fields{flex:1;display:grid;gap:6px;}
+.hmed-remove{background:none;border:none;font-size:18px;cursor:pointer;color:var(--muted);padding:0;line-height:1;margin-top:2px;}
+.history-detail-modal .info-block{margin-bottom:8px;}
+/* ── TABLET / DESKTOP ── */
+@media(min-width:768px){
+  .today-hero{padding:24px;}
+  .today-greeting{font-size:24px;}
+  .med-item{padding:16px 20px;}
+  .card{border-radius:16px;}
+  .bottom-nav{max-width:720px;left:50%;transform:translateX(-50%);border-radius:16px 16px 0 0;border:1px solid var(--border);}
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════ LOGIN SCREEN ══════════ -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="login-logo-icon">💊</div>
+      <div class="login-logo-title">MediCare</div>
+      <div class="login-logo-sub" id="loginAppSub">Your health companion</div>
+    </div>
+
+    <div class="login-tabs">
+      <button class="login-tab active" id="tabLogin" onclick="switchAuthTab('login')">Sign In</button>
+      <button class="login-tab" id="tabRegister" onclick="switchAuthTab('register')">Register</button>
+    </div>
+
+    <!-- SIGN IN -->
+    <div id="formLogin">
+      <div class="form-group">
+        <label class="form-label" id="lblEmail">Email</label>
+        <input type="email" id="loginEmail" class="form-input" placeholder="your@email.com" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label class="form-label" id="lblPassword">Password</label>
+        <input type="password" id="loginPassword" class="form-input" placeholder="••••••••" autocomplete="current-password">
+      </div>
+      <div class="err-msg" id="loginErr">Invalid email or password.</div>
+      <button class="btn btn-primary btn-full" style="margin-top:4px;" onclick="doLogin()">Sign In →</button>
+      <div class="divider"><span>or</span></div>
+      <button class="btn btn-full" onclick="fillDemo()" style="background:#f0fdf4;color:var(--success);border:2px solid #86efac;font-size:13px;">
+        🎯 Try Demo Account
+      </button>
+      <div style="text-align:center;margin-top:8px;font-size:11px;color:var(--muted);">
+        demo@medicare.app &nbsp;/&nbsp; demo123
+      </div>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="formRegister" style="display:none;">
+      <div class="form-group">
+        <label class="form-label" id="lblFullName">Full Name</label>
+        <input type="text" id="regName" class="form-input" placeholder="e.g. Phyo Maung" autocomplete="name">
+      </div>
+      <div class="form-group">
+        <label class="form-label" id="lblRegEmail">Email</label>
+        <input type="email" id="regEmail" class="form-input" placeholder="your@email.com" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label class="form-label" id="lblRegPassword">Password</label>
+        <input type="password" id="regPassword" class="form-input" placeholder="Min 6 characters" autocomplete="new-password">
+      </div>
+      <div class="err-msg" id="regErr">Please fill all fields.</div>
+      <button class="btn btn-success btn-full" style="margin-top:4px;" onclick="doRegister()">Create Account →</button>
+    </div>
+
+    <div style="text-align:center;margin-top:16px;">
+      <div style="display:flex;justify-content:center;gap:8px;">
+        <button class="lang-btn" style="color:var(--muted);background:var(--bg);border-radius:6px;padding:4px 10px;border:1px solid var(--border);font-size:12px;font-weight:700;cursor:pointer;" onclick="setLang('en')">EN</button>
+        <button class="lang-btn" style="color:var(--muted);background:var(--bg);border-radius:6px;padding:4px 10px;border:1px solid var(--border);font-size:12px;font-weight:700;cursor:pointer;" onclick="setLang('my')">မြန်မာ</button>
+        <button class="lang-btn" style="color:var(--muted);background:var(--bg);border-radius:6px;padding:4px 10px;border:1px solid var(--border);font-size:12px;font-weight:700;cursor:pointer;" onclick="setLang('ja')">日本語</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ PROFILE PICKER ══════════ -->
+<div class="profile-screen" id="profileScreen">
+  <div class="profile-card">
+    <div class="login-logo-icon" style="text-align:center;font-size:44px;">👨‍👩‍👧‍👦</div>
+    <div class="profile-title" id="profilePickTitle" style="margin-top:8px;">Who is using?</div>
+    <div class="profile-sub" id="profilePickSub">Select your profile</div>
+    <div class="profile-list" id="profileList"></div>
+    <button class="profile-add-btn" onclick="showAddProfileModal()">
+      <span style="font-size:20px;">+</span> <span id="addProfileBtnLabel">Add Family Member</span>
+    </button>
+    <div class="logout-link"><button onclick="doLogout()" id="logoutBtn">← Sign out</button></div>
+  </div>
+</div>
+
+<!-- ══════════ MAIN APP ══════════ -->
+<div class="app-shell" id="appShell">
+  <div class="header">
+    <div class="header-left">
+      <span class="header-icon">💊</span>
+      <div>
+        <div class="header-title" id="appTitle">MediCare</div>
+        <div class="header-sub" id="currentProfileName">—</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="lang-sw">
+        <button class="lang-btn" onclick="setLang('en')">EN</button>
+        <button class="lang-btn" onclick="setLang('my')">မြန်</button>
+        <button class="lang-btn" onclick="setLang('ja')">日本</button>
+      </div>
+      <div class="profile-avatar-btn" id="avatarBtn" onclick="toggleProfileDropdown()">👤</div>
+    </div>
+  </div>
+
+  <!-- Profile dropdown -->
+  <div class="profile-dropdown" id="profileDropdown">
+    <div class="pd-label" id="pdSwitchLabel">Switch Profile</div>
+    <div id="pdProfileList"></div>
+    <div class="pd-divider"></div>
+    <div class="pd-item" onclick="showAddProfileModal()"><span>➕</span><span id="pdAddLabel">Add Member</span></div>
+    <div class="pd-item" onclick="doLogout()"><span>🚪</span><span id="pdLogoutLabel">Sign Out</span></div>
+  </div>
+
+  <div class="main-scroll">
+    <!-- NOTIFICATION BANNER -->
+    <div id="notifBanner" class="alert-banner" onclick="requestNotifPerm()">
+      <span>🔔</span><span id="notifBannerText">Tap to enable medicine alerts</span>
+    </div>
+
+    <!-- TODAY PAGE -->
+    <div id="pageToday" class="page active">
+      <div class="today-hero">
+        <div>
+          <div class="today-date" id="todayDate"></div>
+          <div class="today-greeting" id="todayGreeting">Good morning!</div>
+          <div class="today-count" id="todayCount">—</div>
+          <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+        </div>
+        <div class="today-icon">🏥</div>
+      </div>
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">📋 <span id="todayScheduleTitle">Today's Schedule</span></div>
+        </div>
+        <div class="card" id="todayList"></div>
+      </div>
+      <!-- Medicine summary on home -->
+      <div class="section" id="homeMedSummarySection">
+        <div class="section-header">
+          <div class="section-title">💊 <span id="homeMedSummaryTitle">My Medicines</span></div>
+          <button class="btn btn-ghost btn-sm" onclick="switchPage('meds')" id="homeSeeAllBtn">See All →</button>
+        </div>
+        <div class="card" id="homeMedSummary"></div>
+      </div>
+    </div>
+
+    <!-- MEDICINES PAGE -->
+    <div id="pageMeds" class="page">
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">💊 <span id="myMedsTitle">My Medicines</span></div>
+          <div style="display:flex;gap:7px;">
+            <button class="btn btn-purple btn-sm" onclick="openScanModal()">📷 <span id="scanBtnLbl">Scan</span></button>
+            <button class="btn btn-primary btn-sm" onclick="openAddModal()" id="addBtn">+ <span id="addBtnLbl">Add</span></button>
+          </div>
+        </div>
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="searchInput" class="form-input search-input" placeholder="Search..." oninput="renderMedList()">
+        </div>
+        <div class="card" id="medList"></div>
+      </div>
+    </div>
+
+    <!-- HISTORY PAGE -->
+    <div id="pageHistory" class="page">
+      <!-- OTC / Drug Store section at top of history -->
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">🛒 <span id="otcTitle">Drug Store Purchases</span></div>
+          <button class="btn btn-sm" onclick="openOtcForm()" style="background:#f0fdf4;color:var(--success);border:1.5px solid #86efac;">+ <span id="otcAddLbl">Add</span></button>
+        </div>
+        <div class="card" id="otcList"></div>
+      </div>
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">🏥 <span id="historyTitle">Clinic History</span></div>
+          <button class="btn btn-primary btn-sm" onclick="openHistoryForm()">+ <span id="histAddBtnLbl">Add Visit</span></button>
+        </div>
+        <div class="history-filter" id="historyFilter">
+          <div class="filter-chip active" onclick="filterHistory('all')" id="filterAll">All</div>
+          <div class="filter-chip" onclick="filterHistory('month')" id="filterMonth">This Month</div>
+          <div class="filter-chip" onclick="filterHistory('year')" id="filterYear">This Year</div>
+        </div>
+        <div id="historyList"></div>
+      </div>
+    </div>
+
+    <!-- LOOKUP PAGE -->
+    <div id="pageLookup" class="page">
+      <div class="section">
+        <div class="section-title" style="margin-bottom:12px;">🔎 <span id="lookupTitle">Medicine Lookup</span></div>
+        <div class="search-wrap">
+          <span class="search-icon">💊</span>
+          <input type="text" id="lookupInput" class="form-input search-input" placeholder="Search medicine..." oninput="doLookup()">
+        </div>
+        <div id="lookupSuggestions" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px;"></div>
+        <div id="lookupResult"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <button class="nav-btn active" id="navToday" onclick="switchPage('today')">
+      <span class="nav-icon">🏠</span><span id="navTodayLbl">Today</span>
+    </button>
+    <button class="nav-btn" id="navMeds" onclick="switchPage('meds')">
+      <span class="nav-icon">💊</span><span id="navMedsLbl">Medicines</span>
+    </button>
+    <button class="nav-btn" id="navHistory" onclick="switchPage('history')">
+      <span class="nav-icon">🏥</span><span id="navHistoryLbl">History</span>
+    </button>
+    <button class="nav-btn" id="navLookup" onclick="switchPage('lookup')">
+      <span class="nav-icon">🔍</span><span id="navLookupLbl">Lookup</span>
+    </button>
+  </div>
+</div>
+
+<!-- ══════════ ADD/EDIT MEDICINE MODAL ══════════ -->
+<div class="modal-overlay" id="addModal" onclick="closeBgModal(event,'addModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="addModalTitle">Add Medicine</div>
+      <button class="modal-close" onclick="closeAddModal()">×</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group" style="margin:0;">
+        <label class="form-label" id="fLblName">Medicine Name *</label>
+        <input type="text" id="fName" class="form-input" placeholder="e.g. Metformin">
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="margin:0;">
+          <label class="form-label" id="fLblDosage">Dosage</label>
+          <input type="text" id="fDosage" class="form-input" placeholder="e.g. 500mg">
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label class="form-label" id="fLblType">Type</label>
+          <select id="fType" class="form-select">
+            <option value="💊 Tablet">💊 Tablet</option>
+            <option value="🔵 Capsule">🔵 Capsule</option>
+            <option value="🧴 Syrup">🧴 Syrup</option>
+            <option value="💉 Injection">💉 Injection</option>
+            <option value="💧 Drops">💧 Drops</option>
+            <option value="🫁 Inhaler">🫁 Inhaler</option>
+            <option value="🩹 Patch">🩹 Patch</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label class="form-label" id="fLblTimes">Alert Times</label>
+        <div class="times-container" id="timesContainer"></div>
+        <div class="time-add-row">
+          <input type="time" id="timeInput" class="form-input" style="flex:1;">
+          <button class="btn btn-ghost btn-sm" onclick="addTime()" id="addTimeBtnLbl">+ Add</button>
+        </div>
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label class="form-label" id="fLblNotes">Notes</label>
+        <textarea id="fNotes" class="form-textarea" placeholder="e.g. Take after meal..."></textarea>
+      </div>
+      <div style="display:flex;gap:9px;margin-top:2px;">
+        <button class="btn btn-ghost btn-full" onclick="closeAddModal()" id="fCancelBtn">Cancel</button>
+        <button class="btn btn-primary btn-full" onclick="saveMed()" id="fSaveBtn">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ ADD PROFILE MODAL ══════════ -->
+<div class="modal-overlay" id="addProfileModal" onclick="closeBgModal(event,'addProfileModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="addProfileTitle">Add Family Member</div>
+      <button class="modal-close" onclick="closeModal('addProfileModal')">×</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group" style="margin:0;">
+        <label class="form-label" id="apLblName">Name</label>
+        <input type="text" id="apName" class="form-input" placeholder="e.g. Mom, Dad, John">
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label class="form-label" id="apLblAvatar">Avatar</label>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;" id="avatarPicker">
+          👤 👴 👵 👨 👩 🧑 👦 👧 🧒 👶 🧓
+        </div>
+      </div>
+      <div class="err-msg" id="apErr">Please enter a name.</div>
+      <div style="display:flex;gap:9px;margin-top:2px;">
+        <button class="btn btn-ghost btn-full" onclick="closeModal('addProfileModal')" id="apCancelBtn">Cancel</button>
+        <button class="btn btn-success btn-full" onclick="saveProfile()" id="apSaveBtn">Add Member</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ HISTORY FORM MODAL ══════════ -->
+<div class="modal-overlay" id="historyFormModal" onclick="closeBgModal(event,'historyFormModal')">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-header">
+      <div class="modal-title" id="histFormTitle">Add Clinic Visit</div>
+      <button class="modal-close" onclick="closeModal('historyFormModal')">×</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group" style="margin:0;">
+        <label class="form-label" id="hfLblDate">Visit Date *</label>
+        <input type="date" id="hfDate" class="form-input">
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label class="form-label" id="hfLblClinic">Clinic / Hospital Name</label>
+        <input type="text" id="hfClinic" class="form-input" placeholder="e.g. 綾瀬中央診療所">
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label class="form-label" id="hfLblLocation">Location / Address</label>
+        <input type="text" id="hfLocation" class="form-input" placeholder="e.g. Tokyo, Katsushika">
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label class="form-label" id="hfLblDoctor">Doctor Name</label>
+        <input type="text" id="hfDoctor" class="form-input" placeholder="e.g. Dr. Suzuki">
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label class="form-label" id="hfLblDisease">Disease / Diagnosis</label>
+        <input type="text" id="hfDisease" class="form-input" placeholder="e.g. Common cold, Diabetes, Allergy">
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label class="form-label" id="hfLblMeds">Prescribed Medicines</label>
+        <div class="hform-meds-list" id="hfMedsList"></div>
+        <button class="btn btn-ghost btn-sm" onclick="addHMedRow()" style="width:100%;">+ <span id="hfAddMedLbl">Add Medicine</span></button>
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label class="form-label" id="hfLblNotes">Notes</label>
+        <textarea id="hfNotes" class="form-textarea" placeholder="e.g. 7-day course, follow-up in 2 weeks..."></textarea>
+      </div>
+      <div style="display:flex;gap:9px;margin-top:2px;">
+        <button class="btn btn-ghost btn-full" onclick="closeModal('historyFormModal')" id="hfCancelBtn">Cancel</button>
+        <button class="btn btn-primary btn-full" onclick="saveHistoryRecord()" id="hfSaveBtn">Save Record</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ HISTORY DETAIL MODAL ══════════ -->
+<div class="modal-overlay" id="historyDetailModal" onclick="closeBgModal(event,'historyDetailModal')">
+  <div class="modal history-detail-modal" style="max-width:520px;">
+    <div class="modal-header">
+      <div class="modal-title" id="hdTitle">Visit Details</div>
+      <button class="modal-close" onclick="closeModal('historyDetailModal')">×</button>
+    </div>
+    <div id="hdContent"></div>
+    <div style="display:flex;gap:9px;margin-top:16px;">
+      <button class="btn btn-ghost btn-sm" onclick="deleteHistoryRecord()" id="hdDeleteBtn">🗑️ <span id="hdDeleteLbl">Delete</span></button>
+      <button class="btn btn-primary btn-full" onclick="editHistoryFromDetail()" id="hdEditBtn">✏️ <span id="hdEditLbl">Edit</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ OTC PURCHASE MODAL ══════════ -->
+<div class="modal-overlay" id="otcModal" onclick="closeBgModal(event,'otcModal')">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-header">
+      <div class="modal-title" id="otcFormTitle">Drug Store Purchase</div>
+      <button class="modal-close" onclick="closeModal('otcModal')">×</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group" style="margin:0;">
+        <label class="form-label" id="otcLblDate">Purchase Date *</label>
+        <input type="date" id="otcDate" class="form-input">
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label class="form-label" id="otcLblStore">Store / Pharmacy Name</label>
+        <input type="text" id="otcStore" class="form-input" placeholder="e.g. Matsumoto Kiyoshi, Welcia">
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label class="form-label" id="otcLblMedName">Medicine Name *</label>
+        <input type="text" id="otcMedName" class="form-input" placeholder="e.g. Loxonin S, Eve A">
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="margin:0;">
+          <label class="form-label" id="otcLblDosage">Dosage / Amount</label>
+          <input type="text" id="otcDosage" class="form-input" placeholder="e.g. 200mg, 12 tablets">
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label class="form-label" id="otcLblPrice">Price</label>
+          <input type="text" id="otcPrice" class="form-input" placeholder="e.g. ¥980, $5">
+        </div>
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label class="form-label" id="otcLblPurpose">Purpose / What it's for</label>
+        <input type="text" id="otcPurpose" class="form-input" placeholder="e.g. Headache, cold, allergy">
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label class="form-label" id="otcLblNotes">Notes</label>
+        <textarea id="otcNotes" class="form-textarea" placeholder="e.g. Effective, try again next time..."></textarea>
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label class="form-label" id="otcLblLocation">Storage Location</label>
+        <input type="text" class="form-input" id="otcLocation" placeholder="e.g. Home, Office, Bedroom...">
+      </div>
+      <div style="display:flex;gap:9px;margin-top:2px;">
+        <button class="btn btn-ghost btn-full" onclick="closeModal('otcModal')" id="otcCancelBtn">Cancel</button>
+        <button class="btn btn-success btn-full" onclick="saveOtc()" id="otcSaveBtn">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ SCAN MODAL ══════════ -->
+<div class="modal-overlay" id="scanModal" onclick="closeBgModal(event,'scanModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="scanModalTitle">📷 Scan Prescription</div>
+      <button class="modal-close" onclick="closeModal('scanModal')">×</button>
+    </div>
+
+    <div id="scanS1">
+      <p style="font-size:13px;color:var(--muted);margin-bottom:12px;" id="scanDesc">Take a photo of your clinic medicine label — the app will read it automatically.</p>
+      <div class="scan-upload-area" onclick="document.getElementById('scanFile').click()">
+        <div style="font-size:30px;margin-bottom:6px;">📷</div>
+        <div id="scanUploadLbl">Tap to take photo or choose image</div>
+        <input type="file" id="scanFile" accept="image/*" capture="environment" style="display:none" onchange="handleScanFile(event)">
+      </div>
+      <div class="scan-preview-wrap" id="scanPreviewWrap" style="display:none;">
+        <img id="scanPreviewImg" src="" alt="rx">
+      </div>
+      <div style="display:flex;gap:9px;margin-top:4px;">
+        <button class="btn btn-ghost btn-full" onclick="closeModal('scanModal')" id="scanCancelBtn">Cancel</button>
+        <button class="btn btn-purple btn-full" id="scanReadBtn" onclick="startOCR()" style="display:none;">🔍 <span id="scanReadLbl">Read Prescription</span></button>
+      </div>
+    </div>
+
+    <div id="scanS2" style="display:none;text-align:center;padding:16px 0;">
+      <div style="font-size:34px;margin-bottom:8px;">🔍</div>
+      <div style="font-weight:700;font-size:15px;margin-bottom:4px;" id="ocrStatusTxt">Reading...</div>
+      <div style="font-size:12px;color:var(--muted);" id="ocrSubTxt">Please wait</div>
+      <div class="ocr-progress" style="margin-top:12px;"><div class="ocr-progress-fill" id="ocrFill" style="width:5%"></div></div>
+      <div style="font-size:11px;color:var(--muted);margin-top:5px;" id="ocrPct">0%</div>
+    </div>
+
+    <div id="scanS3" style="display:none;">
+      <div id="scanScheduleBadge" class="schedule-badge" style="display:none;margin-bottom:8px;"></div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:10px;" id="scanReviewDesc">Select medicines to add:</p>
+      <div id="detectedList"></div>
+      <span class="raw-toggle" onclick="toggleRaw()" id="rawToggle">Show OCR text</span>
+      <div class="raw-text-box" id="rawBox"></div>
+      <div style="display:flex;gap:9px;margin-top:14px;flex-wrap:wrap;">
+        <button class="btn btn-ghost btn-sm" onclick="resetScan()">← <span id="scanBackLbl">Back</span></button>
+        <button class="btn btn-purple btn-full" onclick="addDetected()" id="scanAddBtn">+ <span id="scanAddLbl">Add Selected</span></button>
+      </div>
+      <div style="margin-top:8px;">
+        <button class="btn btn-full" onclick="scanSaveAsHistory()" style="background:#f0fdf4;color:var(--success);border:1.5px solid #86efac;font-size:13px;">
+          🏥 <span id="scanSaveHistLbl">Also save as clinic visit record</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="scanS4" style="display:none;text-align:center;padding:20px 0;">
+      <div style="font-size:38px;margin-bottom:10px;">😕</div>
+      <div style="font-weight:700;font-size:15px;margin-bottom:5px;" id="scanNoTitle">Could not detect medicines</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:14px;" id="scanNoSub">Try a clearer photo or add manually.</div>
+      <div style="display:flex;gap:9px;">
+        <button class="btn btn-ghost btn-full" onclick="resetScan()" id="scanRetryBtn">Try Again</button>
+        <button class="btn btn-primary btn-full" onclick="closeModal('scanModal');openAddModal()" id="scanManualBtn">Add Manually</button>
+      </div>
+      <div class="raw-text-box" id="rawBox2" style="display:block;margin-top:10px;text-align:left;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ NOTIF POPUP ══════════ -->
+<div class="notif-popup" id="notifPopup">
+  <button class="notif-close" onclick="this.parentElement.classList.remove('show')">×</button>
+  <div class="notif-title" id="notifTitle">⏰ Reminder</div>
+  <div class="notif-body" id="notifBody"></div>
+</div>
+
+<script>
+// ════════════════════════════════════════
+//  LANGUAGE
+// ════════════════════════════════════════
+const T = {
+  en:{
+    appTitle:'MediCare',loginAppSub:'Your health companion',
+    tabLogin:'Sign In',tabRegister:'Register',
+    lblEmail:'Email',lblPassword:'Password',lblFullName:'Full Name',lblRegEmail:'Email',lblRegPassword:'Password',
+    loginErr:'Invalid email or password.',regErr:'Please fill all fields.',
+    profilePickTitle:'Who is using?',profilePickSub:'Select your profile',
+    addProfileBtnLabel:'Add Family Member',logoutBtn:'← Sign out',
+    addProfileTitle:'Add Family Member',apLblName:'Name',apLblAvatar:'Avatar',
+    apCancelBtn:'Cancel',apSaveBtn:'Add Member',apErr:'Please enter a name.',
+    pdSwitchLabel:'Switch Profile',pdAddLabel:'Add Member',pdLogoutLabel:'Sign Out',
+    notifBannerText:'Tap to enable medicine alerts',
+    todayScheduleTitle:"Today's Schedule",myMedsTitle:'My Medicines',lookupTitle:'Medicine Lookup',
+    navTodayLbl:'Today',navMedsLbl:'Medicines',navLookupLbl:'Lookup',
+    scanBtnLbl:'Scan',addBtnLbl:'Add',
+    addModalTitle:'Add Medicine',fLblName:'Medicine Name *',fLblDosage:'Dosage',fLblType:'Type',
+    fLblTimes:'Alert Times',fLblNotes:'Notes',fCancelBtn:'Cancel',fSaveBtn:'Save',addTimeBtnLbl:'+ Add',
+    searchPlaceholder:'Search medicines...',lookupPlaceholder:'Search medicine name...',
+    emptyTitle:'No medicines yet',emptySub:'Tap + Add to get started',
+    emptyTodayTitle:'Nothing scheduled today',emptyTodaySub:'Add medicines with alert times',
+    greetMorning:'Good morning! 👋',greetAfternoon:'Good afternoon! 👋',greetEvening:'Good evening! 👋',
+    taken:'Taken ✓',pending:'Take now',deleteConfirm:'Delete this medicine?',
+    noAlerts:'No alert times',
+    scanModalTitle:'📷 Scan Prescription',scanDesc:'Take a photo of your clinic medicine label.',
+    scanUploadLbl:'Tap to take photo or choose image',scanReadLbl:'Read Prescription',
+    scanCancelBtn:'Cancel',scanReviewDesc:'Select medicines to add:',
+    scanAddLbl:'Add Selected',scanBackLbl:'Back',scanRetryBtn:'Try Again',scanManualBtn:'Add Manually',
+    scanNoTitle:'Could not detect medicines',scanNoSub:'Try a clearer photo or add manually.',
+    rawToggle:'Show OCR text',rawToggleHide:'Hide OCR text',
+    reminderTitle:'⏰ Medicine Reminder',reminderBody:'Time to take',
+    todayProgress:'doses taken today',
+    purpose:'Purpose',howTake:'How to Take',sideEffects:'Side Effects',warnings:'Warnings',
+    noResultFor:'No info for',tryAnother:'Try another name.',lookupIntro:'Search any medicine for info.',
+    historyTitle:'Clinic History',histAddBtnLbl:'Add Visit',navHistoryLbl:'History',
+    histFormTitle:'Add Clinic Visit',histEditTitle:'Edit Visit',
+    hfLblDate:'Visit Date *',hfLblClinic:'Clinic / Hospital Name',hfLblLocation:'Location / Address',
+    hfLblDoctor:'Doctor Name',hfLblDisease:'Disease / Diagnosis',hfLblMeds:'Prescribed Medicines',
+    hfLblNotes:'Notes',hfAddMedLbl:'Add Medicine',hfCancelBtn:'Cancel',hfSaveBtn:'Save Record',
+    hdDeleteLbl:'Delete',hdEditLbl:'Edit',filterAll:'All',filterMonth:'This Month',filterYear:'This Year',
+    medNamePlaceholder:'Medicine name',medPurposePlaceholder:'Purpose / what it is for',
+    deleteHistConfirm:'Delete this clinic visit record?',
+    hdTitleLabel:'Visit Details',noHistory:'No clinic visits yet',noHistorySub:'Tap + Add Visit to record your first clinic visit',
+    prescribedMeds:'Prescribed Medicines',visitInfo:'Visit Info',
+  },
+  my:{
+    appTitle:'MediCare',loginAppSub:'သင့်ကျန်းမာရေး လမ်းပြ',
+    tabLogin:'ဝင်မည်',tabRegister:'မှတ်ပုံတင်မည်',
+    lblEmail:'အီးမေးလ်',lblPassword:'စကားဝှက်',lblFullName:'အမည်အပြည့်',lblRegEmail:'အီးမေးလ်',lblRegPassword:'စကားဝှက်',
+    loginErr:'အီးမေးလ် သို့မဟုတ် စကားဝှက် မှားသည်။',regErr:'ကျေးဇူးပြု၍ အားလုံး ဖြည့်ပါ။',
+    profilePickTitle:'မည်သူ အသုံးပြုမည်နည်း?',profilePickSub:'သင့်ပရိုဖိုင် ရွေးပါ',
+    addProfileBtnLabel:'မိသားစုဝင် ထည့်မည်',logoutBtn:'← ထွက်မည်',
+    addProfileTitle:'မိသားစုဝင် ထည့်မည်',apLblName:'အမည်',apLblAvatar:'အိုင်ကွန်',
+    apCancelBtn:'မလုပ်တော့ပါ',apSaveBtn:'ထည့်မည်',apErr:'အမည် ဖြည့်ပါ။',
+    pdSwitchLabel:'ပရိုဖိုင် ပြောင်းမည်',pdAddLabel:'ဝင်ထည့်မည်',pdLogoutLabel:'ထွက်မည်',
+    notifBannerText:'ဆေးသတိပေးချက် ဖွင့်ရန် နှိပ်ပါ',
+    todayScheduleTitle:'ယနေ့ ဆေးသောက်ချိန်',myMedsTitle:'ကျွန်ုပ်၏ ဆေးများ',lookupTitle:'ဆေးရှာဖွေ',
+    navTodayLbl:'ယနေ့',navMedsLbl:'ဆေးစာ',navLookupLbl:'ရှာဖွေ',
+    scanBtnLbl:'စကန်',addBtnLbl:'ထည့်မည်',
+    addModalTitle:'ဆေးထည့်မည်',fLblName:'ဆေးအမည် *',fLblDosage:'ဆေးပမာဏ',fLblType:'အမျိုးအစား',
+    fLblTimes:'သတိပေးချိန်',fLblNotes:'မှတ်ချက်',fCancelBtn:'မလုပ်တော့ပါ',fSaveBtn:'သိမ်းဆည်း',addTimeBtnLbl:'+ ထည့်',
+    searchPlaceholder:'ဆေးရှာမည်...',lookupPlaceholder:'ဆေးအမည် ရိုက်ထည့်ပါ...',
+    emptyTitle:'ဆေးမရှိသေးပါ',emptySub:'+ ထည့်မည် နှိပ်ပါ',
+    emptyTodayTitle:'ယနေ့ ဆေးသောက်ချိန် မရှိပါ',emptyTodaySub:'ဆေးနှင့် သတိပေးချိန် ထည့်ပါ',
+    greetMorning:'မင်္ဂလာနံနက်ခင်းပါ 👋',greetAfternoon:'မင်္ဂလာနေ့လည်ပါ 👋',greetEvening:'မင်္ဂလာညနေပါ 👋',
+    taken:'သောက်ပြီး ✓',pending:'ယခုသောက်ပါ',deleteConfirm:'ဆေးကို ဖျက်မည်လား?',
+    noAlerts:'သတိပေးချိန် မရှိ',
+    scanModalTitle:'📷 ဆေးဖက်မှတ်တမ်း စကန်',scanDesc:'ဆေးဆိုင်မှ ရရှိသော ဆေးဖက်မှတ်တမ်းကို ဓာတ်ပုံရိုက်ပါ။',
+    scanUploadLbl:'ဓာတ်ပုံရိုက်ရန် နှိပ်ပါ',scanReadLbl:'ဆေးဖက်မှတ်တမ်း ဖတ်မည်',
+    scanCancelBtn:'မလုပ်တော့ပါ',scanReviewDesc:'ထည့်မည့်ဆေးများ ရွေးပါ:',
+    scanAddLbl:'ထည့်မည်',scanBackLbl:'နောက်သို့',scanRetryBtn:'ထပ်ကြိုးစားပါ',scanManualBtn:'ကိုယ်တိုင် ထည့်မည်',
+    scanNoTitle:'ဆေးအမည် မဖတ်နိုင်ပါ',scanNoSub:'ပိုရှင်းသော ဓာတ်ပုံ ကြိုးစားပါ။',
+    rawToggle:'OCR စာသား ကြည့်မည်',rawToggleHide:'OCR စာသား ဖျောက်မည်',
+    reminderTitle:'⏰ ဆေးသောက်ချိန် ရောက်ပြီ',reminderBody:'ဆေးသောက်ရန် အချိန်ရောက်ပြီ',
+    todayProgress:'ဆေးသောက်ပြီး',
+    purpose:'ဆေးရည်ရွယ်ချက်',howTake:'သောက်နည်း',sideEffects:'ဘေးထွက်ဆိုးကျိုးများ',warnings:'သတိပြုရမည်',
+    noResultFor:'ရှာမတွေ့ပါ',tryAnother:'အမည်စစ်ဆေးပြီး ထပ်ကြိုးစားပါ။',lookupIntro:'ဆေးအမည် ရိုက်ထည့်၍ သတင်းအချက်အလက် ကြည့်ပါ။',
+    historyTitle:'ဆေးရုံ/ဆေးခန်း မှတ်တမ်း',histAddBtnLbl:'ဆေးခန်းသွားမှု ထည့်မည်',navHistoryLbl:'မှတ်တမ်း',
+    histFormTitle:'ဆေးခန်းသွားမှု ထည့်မည်',histEditTitle:'ပြင်ဆင်မည်',
+    hfLblDate:'ဆေးခန်းသွားသောနေ့ *',hfLblClinic:'ဆေးခန်း/ဆေးရုံ အမည်',hfLblLocation:'တည်နေရာ',
+    hfLblDoctor:'ဆရာဝန် အမည်',hfLblDisease:'ရောဂါ/ရောဂါအမည်',hfLblMeds:'ညွှန်ကြားသောဆေးများ',
+    hfLblNotes:'မှတ်ချက်',hfAddMedLbl:'ဆေးထည့်မည်',hfCancelBtn:'မလုပ်တော့ပါ',hfSaveBtn:'သိမ်းဆည်း',
+    hdDeleteLbl:'ဖျက်မည်',hdEditLbl:'ပြင်မည်',filterAll:'အားလုံး',filterMonth:'ဤလ',filterYear:'ဤနှစ်',
+    medNamePlaceholder:'ဆေးအမည်',medPurposePlaceholder:'ဆေးသောက်ရသည့် အကြောင်းရင်း',
+    deleteHistConfirm:'ဤမှတ်တမ်းကို ဖျက်မည်လား?',
+    hdTitleLabel:'မှတ်တမ်းအသေးစိတ်',noHistory:'ဆေးခန်းသွားမှု မှတ်တမ်း မရှိသေးပါ',noHistorySub:'+ ဆေးခန်းသွားမှု ထည့်မည် နှိပ်ပါ',
+    prescribedMeds:'ညွှန်ကြားသောဆေးများ',visitInfo:'ဆေးခန်းသွားမှု အချက်အလက်',
+  },
+  ja:{
+    appTitle:'MediCare',loginAppSub:'あなたの健康管理アプリ',
+    tabLogin:'サインイン',tabRegister:'新規登録',
+    lblEmail:'メールアドレス',lblPassword:'パスワード',lblFullName:'フルネーム',lblRegEmail:'メールアドレス',lblRegPassword:'パスワード',
+    loginErr:'メールまたはパスワードが正しくありません。',regErr:'すべての項目を入力してください。',
+    profilePickTitle:'誰が使用しますか？',profilePickSub:'プロフィールを選択',
+    addProfileBtnLabel:'家族を追加',logoutBtn:'← サインアウト',
+    addProfileTitle:'家族を追加',apLblName:'名前',apLblAvatar:'アバター',
+    apCancelBtn:'キャンセル',apSaveBtn:'追加',apErr:'名前を入力してください。',
+    pdSwitchLabel:'プロフィール切替',pdAddLabel:'家族を追加',pdLogoutLabel:'サインアウト',
+    notifBannerText:'タップして薬のアラートを有効にする',
+    todayScheduleTitle:'今日のスケジュール',myMedsTitle:'私の薬',lookupTitle:'薬を調べる',
+    navTodayLbl:'今日',navMedsLbl:'薬一覧',navLookupLbl:'薬検索',
+    scanBtnLbl:'スキャン',addBtnLbl:'追加',
+    addModalTitle:'薬を追加',fLblName:'薬の名前 *',fLblDosage:'用量',fLblType:'タイプ',
+    fLblTimes:'アラート時間',fLblNotes:'メモ',fCancelBtn:'キャンセル',fSaveBtn:'保存',addTimeBtnLbl:'+ 追加',
+    searchPlaceholder:'薬を検索...',lookupPlaceholder:'薬の名前を入力...',
+    emptyTitle:'薬がまだありません',emptySub:'+ 追加ボタンで登録',
+    emptyTodayTitle:'今日の予定はありません',emptyTodaySub:'アラート時間を設定した薬が表示されます',
+    greetMorning:'おはようございます 👋',greetAfternoon:'こんにちは 👋',greetEvening:'こんばんは 👋',
+    taken:'服用済み ✓',pending:'今すぐ服用',deleteConfirm:'この薬を削除しますか？',
+    noAlerts:'アラートなし',
+    scanModalTitle:'📷 処方箋スキャン',scanDesc:'薬局でもらった薬の説明書を撮影してください。',
+    scanUploadLbl:'タップして撮影または画像を選択',scanReadLbl:'処方箋を読み取る',
+    scanCancelBtn:'キャンセル',scanReviewDesc:'追加する薬を選択してください:',
+    scanAddLbl:'選択した薬を追加',scanBackLbl:'戻る',scanRetryBtn:'やり直す',scanManualBtn:'手動で追加',
+    scanNoTitle:'薬を読み取れませんでした',scanNoSub:'明るい場所でより鮮明な写真を試してください。',
+    rawToggle:'OCRテキストを表示',rawToggleHide:'OCRテキストを非表示',
+    reminderTitle:'⏰ 薬の時間です',reminderBody:'服用時間',
+    todayProgress:'回服用済み',
+    purpose:'目的・用途',howTake:'服用方法',sideEffects:'副作用',warnings:'警告・注意',
+    noResultFor:'見つかりませんでした',tryAnother:'薬の名前を確認してもう一度。',lookupIntro:'薬の名前を入力して情報を確認できます。',
+    historyTitle:'受診履歴',histAddBtnLbl:'受診を追加',navHistoryLbl:'履歴',
+    histFormTitle:'受診記録を追加',histEditTitle:'受診記録を編集',
+    hfLblDate:'受診日 *',hfLblClinic:'クリニック / 病院名',hfLblLocation:'場所・住所',
+    hfLblDoctor:'担当医師名',hfLblDisease:'病名 / 診断名',hfLblMeds:'処方された薬',
+    hfLblNotes:'メモ',hfAddMedLbl:'薬を追加',hfCancelBtn:'キャンセル',hfSaveBtn:'記録を保存',
+    hdDeleteLbl:'削除',hdEditLbl:'編集',filterAll:'すべて',filterMonth:'今月',filterYear:'今年',
+    medNamePlaceholder:'薬の名前',medPurposePlaceholder:'目的・何のための薬か',
+    deleteHistConfirm:'この受診記録を削除しますか？',
+    hdTitleLabel:'受診詳細',noHistory:'受診記録がまだありません',noHistorySub:'+ 受診を追加ボタンで記録しましょう',
+    prescribedMeds:'処方された薬',visitInfo:'受診情報',
+  }
+};
+
+let lang = localStorage.getItem('mcLang') || 'en';
+let t = T[lang];
+patchOtcT(); // inject OTC/home-summary strings into all T[*] objects
+
+function setLang(l) {
+  lang = l; t = T[l];
+  localStorage.setItem('mcLang', l);
+  document.querySelectorAll('.lang-btn').forEach(b => {
+    b.classList.toggle('active', b.textContent.trim() === {en:'EN',my:'မြန်',ja:'日本'}[l]);
+  });
+  applyT();
+  renderAll();
+}
+
+const TID = ['appTitle','loginAppSub','tabLogin','tabRegister','lblEmail','lblPassword',
+  'lblFullName','lblRegEmail','lblRegPassword','loginErr','regErr',
+  'profilePickTitle','profilePickSub','addProfileBtnLabel','logoutBtn',
+  'addProfileTitle','apLblName','apLblAvatar','apCancelBtn','apSaveBtn','apErr',
+  'pdSwitchLabel','pdAddLabel','pdLogoutLabel','notifBannerText',
+  'todayScheduleTitle','myMedsTitle','lookupTitle',
+  'navTodayLbl','navMedsLbl','navLookupLbl','navHistoryLbl','scanBtnLbl','addBtnLbl',
+  'addModalTitle','fLblName','fLblDosage','fLblType','fLblTimes','fLblNotes','fCancelBtn','fSaveBtn','addTimeBtnLbl',
+  'scanModalTitle','scanDesc','scanUploadLbl','scanReadLbl','scanCancelBtn','scanReviewDesc',
+  'scanAddLbl','scanBackLbl','scanRetryBtn','scanManualBtn','scanNoTitle','scanNoSub','rawToggle',
+  'historyTitle','histAddBtnLbl','histFormTitle',
+  'hfLblDate','hfLblClinic','hfLblLocation','hfLblDoctor','hfLblDisease','hfLblMeds','hfLblNotes',
+  'hfAddMedLbl','hfCancelBtn','hfSaveBtn','hdDeleteLbl','hdEditLbl',
+  'filterAll','filterMonth','filterYear',
+  'otcTitle','otcAddLbl','otcFormTitle',
+  'otcLblDate','otcLblStore','otcLblMedName','otcLblDosage','otcLblPrice','otcLblPurpose','otcLblNotes','otcLblLocation',
+  'otcCancelBtn','otcSaveBtn',
+  'homeMedSummaryTitle','homeSeeAllBtn','scanSaveHistLbl',
+];
+
+function applyT() {
+  TID.forEach(id => { const el=document.getElementById(id); if(el&&t[id]) el.textContent=t[id]; });
+  const si=document.getElementById('searchInput'); if(si) si.placeholder=t.searchPlaceholder;
+  const li=document.getElementById('lookupInput'); if(li) li.placeholder=t.lookupPlaceholder;
+  updateTodayHero();
+}
+
+// ════════════════════════════════════════
+//  AUTH / USER SYSTEM
+// ════════════════════════════════════════
+let users = JSON.parse(localStorage.getItem('mc_users') || '[]');
+let currentUser = null; // logged-in account
+let currentProfile = null; // selected family profile
+
+function saveUsers() { localStorage.setItem('mc_users', JSON.stringify(users)); }
+
+function hashPw(pw) {
+  // Simple deterministic hash for client-side (not cryptographic)
+  let h = 0;
+  for (let i = 0; i < pw.length; i++) { h = ((h << 5) - h) + pw.charCodeAt(i); h |= 0; }
+  return h.toString(36);
+}
+
+function switchAuthTab(tab) {
+  document.getElementById('formLogin').style.display = tab === 'login' ? 'block' : 'none';
+  document.getElementById('formRegister').style.display = tab === 'register' ? 'block' : 'none';
+  document.getElementById('tabLogin').classList.toggle('active', tab === 'login');
+  document.getElementById('tabRegister').classList.toggle('active', tab === 'register');
+  document.getElementById('loginErr').classList.remove('show');
+  document.getElementById('regErr').classList.remove('show');
+}
+
+function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+  const pw = document.getElementById('loginPassword').value;
+  const user = users.find(u => u.email === email && u.pwHash === hashPw(pw));
+  if (!user) { document.getElementById('loginErr').classList.add('show'); return; }
+  currentUser = user;
+  sessionStorage.setItem('mc_uid', user.id);
+  showProfilePicker();
+}
+
+function doRegister() {
+  const name = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim().toLowerCase();
+  const pw = document.getElementById('regPassword').value;
+  const err = document.getElementById('regErr');
+  if (!name || !email || pw.length < 6) { err.textContent = t.regErr; err.classList.add('show'); return; }
+  if (users.find(u => u.email === email)) { err.textContent = 'Email already registered.'; err.classList.add('show'); return; }
+  const user = { id: Date.now().toString(), email, pwHash: hashPw(pw),
+    profiles: [{ id: 'p'+Date.now(), name, avatar:'👤' }] };
+  users.push(user);
+  saveUsers();
+  currentUser = user;
+  sessionStorage.setItem('mc_uid', user.id);
+  showProfilePicker();
+}
+
+function doLogout() {
+  currentUser = null; currentProfile = null;
+  sessionStorage.removeItem('mc_uid');
+  sessionStorage.removeItem('mc_pid');
+  hideAll();
+  document.getElementById('loginScreen').classList.add('visible');
+  document.getElementById('profileDropdown').classList.remove('open');
+}
+
+// ════════════════════════════════════════
+//  PROFILE SYSTEM
+// ════════════════════════════════════════
+const AVATARS = ['👤','👴','👵','👨','👩','🧑','👦','👧','🧒','👶','🧓'];
+let selectedAvatar = '👤';
+
+function showProfilePicker() {
+  hideAll();
+  document.getElementById('profileScreen').classList.add('visible');
+  renderProfileList();
+}
+
+function renderProfileList() {
+  const list = document.getElementById('profileList');
+  list.innerHTML = (currentUser.profiles || []).map(p => `
+    <div class="profile-item" onclick="selectProfile('${p.id}')">
+      <div class="profile-avatar" style="background:${profileColor(p.id)}">${p.avatar}</div>
+      <div><div class="profile-name">${esc(p.name)}</div><div class="profile-email">${esc(currentUser.email)}</div></div>
+    </div>`).join('');
+}
+
+function selectProfile(pid) {
+  currentProfile = (currentUser.profiles || []).find(p => p.id === pid);
+  if (!currentProfile) return;
+  sessionStorage.setItem('mc_pid', pid);
+  hideAll();
+  document.getElementById('appShell').classList.add('visible');
+  document.getElementById('currentProfileName').textContent = currentProfile.name;
+  document.getElementById('avatarBtn').textContent = currentProfile.avatar;
+  renderPdProfiles();
+  checkNotifBanner();
+  renderAll();
+  applyT();
+}
+
+function profileColor(id) {
+  const cols = ['#dbeafe','#dcfce7','#f3e8ff','#ffedd5','#fce7f3','#cffafe'];
+  let h = 0; for (let c of id) { h = ((h<<5)-h)+c.charCodeAt(0); h|=0; }
+  return cols[Math.abs(h) % cols.length];
+}
+
+function toggleProfileDropdown() {
+  document.getElementById('profileDropdown').classList.toggle('open');
+}
+
+function renderPdProfiles() {
+  const el = document.getElementById('pdProfileList');
+  el.innerHTML = (currentUser.profiles||[]).map(p => `
+    <div class="pd-item" onclick="selectProfile('${p.id}');document.getElementById('profileDropdown').classList.remove('open')">
+      <div class="pd-avatar" style="background:${profileColor(p.id)}">${p.avatar}</div>
+      <span style="${p.id===currentProfile?.id?'font-weight:700;color:var(--primary)':''}">${esc(p.name)}</span>
+      ${p.id===currentProfile?.id?'<span style="margin-left:auto;color:var(--primary)">✓</span>':''}
+    </div>`).join('');
+}
+
+function showAddProfileModal() {
+  document.getElementById('profileDropdown').classList.remove('open');
+  selectedAvatar = '👤';
+  document.getElementById('apName').value = '';
+  document.getElementById('apErr').classList.remove('show');
+  renderAvatarPicker();
+  openModal('addProfileModal');
+}
+
+function renderAvatarPicker() {
+  const el = document.getElementById('avatarPicker');
+  el.innerHTML = AVATARS.map(a => `
+    <div onclick="pickAvatar('${a}')" style="font-size:28px;padding:4px;border-radius:8px;cursor:pointer;border:2px solid ${a===selectedAvatar?'var(--primary)':'transparent'};background:${a===selectedAvatar?'var(--primary-light)':'transparent'}">${a}</div>
+  `).join('');
+}
+
+function pickAvatar(a) { selectedAvatar = a; renderAvatarPicker(); }
+
+function saveProfile() {
+  const name = document.getElementById('apName').value.trim();
+  if (!name) { document.getElementById('apErr').classList.add('show'); return; }
+  const p = { id: 'p'+Date.now(), name, avatar: selectedAvatar };
+  currentUser.profiles = currentUser.profiles || [];
+  currentUser.profiles.push(p);
+  saveUsers();
+  closeModal('addProfileModal');
+  // Refresh profile list in both screens
+  if (document.getElementById('profileScreen').classList.contains('visible')) renderProfileList();
+  renderPdProfiles();
+}
+
+// ════════════════════════════════════════
+//  MEDICINE DATA (per profile)
+// ════════════════════════════════════════
+const COLORS = ['c-blue','c-green','c-purple','c-orange','c-pink','c-cyan'];
+
+function medKey() { return 'meds_' + (currentUser?.id||'') + '_' + (currentProfile?.id||''); }
+function logKey() { return 'log_' + (currentUser?.id||'') + '_' + (currentProfile?.id||''); }
+
+function getMeds() { return JSON.parse(localStorage.getItem(medKey()) || '[]'); }
+function saveMeds(m) { localStorage.setItem(medKey(), JSON.stringify(m)); }
+function getLog() { return JSON.parse(localStorage.getItem(logKey()) || '{}'); }
+function saveLog(l) { localStorage.setItem(logKey(), JSON.stringify(l)); }
+
+function todayKey() { return new Date().toISOString().slice(0,10); }
+function isTaken(mid, time) { return getLog()[todayKey()+'_'+mid+'_'+time] === true; }
+function toggleTaken(mid, time) {
+  const l = getLog(); const k = todayKey()+'_'+mid+'_'+time;
+  l[k] = !l[k]; saveLog(l); renderAll();
+}
+
+// ════════════════════════════════════════
+//  PAGES
+// ════════════════════════════════════════
+let currentPage = 'today';
+
+function switchPage(p) {
+  currentPage = p;
+  document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+  const pageMap={today:'pageToday',meds:'pageMeds',history:'pageHistory',lookup:'pageLookup'};
+  const navMap={today:'navToday',meds:'navMeds',history:'navHistory',lookup:'navLookup'};
+  document.getElementById(pageMap[p])?.classList.add('active');
+  document.getElementById(navMap[p])?.classList.add('active');
+  if (p==='today') renderToday();
+  if (p==='meds') renderMedList();
+  if (p==='lookup') renderLookupSuggestions();
+  if (p==='history') renderHistory();
+  document.getElementById('profileDropdown').classList.remove('open');
+}
+
+function renderAll() {
+  if (currentPage==='today') renderToday();
+  if (currentPage==='meds') renderMedList();
+}
+
+// ════════════════════════════════════════
+//  TODAY
+// ════════════════════════════════════════
+function updateTodayHero() {
+  const h = new Date().getHours();
+  const g = h<12 ? t.greetMorning : h<18 ? t.greetAfternoon : t.greetEvening;
+  const el = document.getElementById('todayGreeting');
+  if (el) el.textContent = g;
+  const d = new Date();
+  const de = document.getElementById('todayDate');
+  if (de) de.textContent = d.toLocaleDateString(lang==='ja'?'ja-JP':'en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+}
+
+function renderToday() {
+  updateTodayHero();
+  if (!currentProfile) return;
+  const meds = getMeds();
+  const doses = [];
+  meds.forEach(m => (m.times||[]).forEach(tm => doses.push({m, tm, done: isTaken(m.id, tm)})));
+  doses.sort((a,b) => a.tm.localeCompare(b.tm));
+  const taken = doses.filter(d=>d.done).length;
+  const total = doses.length;
+  document.getElementById('progressFill').style.width = (total>0?Math.round(taken/total*100):0)+'%';
+  document.getElementById('todayCount').textContent = lang==='ja'
+    ? `${total}回中${taken}${t.todayProgress}`
+    : `${taken} / ${total} ${t.todayProgress}`;
+  const list = document.getElementById('todayList');
+  if (!doses.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">📅</div><div class="empty-title">${t.emptyTodayTitle}</div><div class="empty-sub">${t.emptyTodaySub}</div></div>`;
+    return;
+  }
+  renderHomeMedSummary();
+  list.innerHTML = doses.map(({m,tm,done}) => `
+    <div class="med-item">
+      <div class="med-color ${m.color||'c-blue'}">${m.icon||'💊'}</div>
+      <div class="med-info">
+        <div class="med-name">${esc(m.name)}</div>
+        <div class="med-dosage">${esc(m.dosage||'')} ${esc(m.type||'')}</div>
+        <div class="med-times">
+          <span class="taken-badge ${done?'done':'pending'}" onclick="toggleTaken('${m.id}','${tm}')">
+            ${tm} — ${done?t.taken:t.pending}
+          </span>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+// ════════════════════════════════════════
+//  MEDICINES LIST
+// ════════════════════════════════════════
+function renderMedList() {
+  if (!currentProfile) return;
+  const meds = getMeds();
+  const q = (document.getElementById('searchInput').value||'').toLowerCase();
+  const filtered = meds.filter(m => m.name.toLowerCase().includes(q));
+  const list = document.getElementById('medList');
+  if (!filtered.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">💊</div><div class="empty-title">${t.emptyTitle}</div><div class="empty-sub">${t.emptySub}</div></div>`;
+    return;
+  }
+  list.innerHTML = filtered.map(m => `
+    <div class="med-item">
+      <div class="med-color ${m.color||'c-blue'}">${m.icon||'💊'}</div>
+      <div class="med-info">
+        <div class="med-name">${esc(m.name)}</div>
+        <div class="med-dosage">${esc(m.dosage||'')}${m.type?' · '+esc(m.type):''}</div>
+        ${m.notes?`<div class="med-notes">${esc(m.notes)}</div>`:''}
+        <div class="med-times">${(m.times||[]).length
+          ? m.times.map(tm=>`<span class="med-time-badge">⏰ ${tm}</span>`).join('')
+          : `<span style="font-size:11px;color:var(--muted)">${t.noAlerts}</span>`}</div>
+      </div>
+      <div class="med-actions">
+        <button class="btn btn-ghost btn-icon btn-sm" onclick="editMed('${m.id}')">✏️</button>
+        <button class="btn btn-ghost btn-icon btn-sm" onclick="deleteMed('${m.id}')">🗑️</button>
+      </div>
+    </div>`).join('');
+}
+
+// ════════════════════════════════════════
+//  ADD/EDIT MEDICINE
+// ════════════════════════════════════════
+let editingId = null;
+let pendingTimes = [];
+
+function openAddModal(id) {
+  editingId = id||null; pendingTimes = [];
+  document.getElementById('addModalTitle').textContent = id ? t.addModalTitle.replace('Add','Edit').replace('追加','編集').replace('ထည့်','ပြင်') : t.addModalTitle;
+  if (id) {
+    const m = getMeds().find(x=>x.id===id);
+    if (m) { document.getElementById('fName').value=m.name||''; document.getElementById('fDosage').value=m.dosage||''; document.getElementById('fType').value=m.type||'💊 Tablet'; document.getElementById('fNotes').value=m.notes||''; pendingTimes=[...(m.times||[])]; }
+  } else { document.getElementById('fName').value=''; document.getElementById('fDosage').value=''; document.getElementById('fType').value='💊 Tablet'; document.getElementById('fNotes').value=''; }
+  renderTimes();
+  openModal('addModal');
+  setTimeout(()=>document.getElementById('fName').focus(),150);
+}
+
+function editMed(id) { openAddModal(id); }
+function closeAddModal() { closeModal('addModal'); }
+
+function renderTimes() {
+  document.getElementById('timesContainer').innerHTML = pendingTimes.map((tm,i)=>`
+    <div class="time-tag">⏰ ${tm}<button onclick="removeTime(${i})">×</button></div>`).join('');
+}
+
+function addTime() {
+  const v = document.getElementById('timeInput').value;
+  if (!v || pendingTimes.includes(v)) return;
+  pendingTimes.push(v); pendingTimes.sort(); renderTimes();
+  document.getElementById('timeInput').value = '';
+}
+
+function removeTime(i) { pendingTimes.splice(i,1); renderTimes(); }
+
+function saveMed() {
+  const name = document.getElementById('fName').value.trim();
+  if (!name) { document.getElementById('fName').focus(); return; }
+  const meds = getMeds();
+  const med = {
+    id: editingId || Date.now().toString(),
+    name, dosage: document.getElementById('fDosage').value.trim(),
+    type: document.getElementById('fType').value,
+    notes: document.getElementById('fNotes').value.trim(),
+    times: [...pendingTimes],
+    color: COLORS[meds.length % COLORS.length], icon:'💊'
+  };
+  if (editingId) {
+    const idx = meds.findIndex(x=>x.id===editingId);
+    if (idx!==-1) { med.color=meds[idx].color; meds[idx]=med; }
+  } else { meds.push(med); }
+  saveMeds(meds); closeAddModal(); renderAll();
+}
+
+function deleteMed(id) {
+  if (!confirm(t.deleteConfirm)) return;
+  saveMeds(getMeds().filter(m=>m.id!==id)); renderAll();
+}
+
+// ════════════════════════════════════════
+//  LOOKUP
+// ════════════════════════════════════════
+const DB = {
+  'paracetamol':{
+    en:{name:'Paracetamol (Acetaminophen)',cls:'Analgesic / Antipyretic',purpose:'Relieves mild to moderate pain and reduces fever.',howTake:'500–1000mg every 4–6 hours. Max 4000mg/day. Take with or without food.',sideEffects:'Rare at normal doses. Overdose causes serious liver damage.',warnings:'Avoid alcohol. Do not combine with other acetaminophen products.'},
+    my:{name:'ပါရာစီတမော (Paracetamol)',cls:'ကိုက်ခဲနာကျင်မှုသက်သာဆေး',purpose:'ခေါင်းကိုက်ခြင်း၊ အဖျားနှင့် ကိုယ်ကိုက်ကိုယ်ခဲ သက်သာစေသည်။',howTake:'တစ်ကြိမ် ၅၀၀–၁၀၀၀ မီလီဂရမ်။ ၄–၆ နာရီ တစ်ကြိမ်။ တစ်ရက် ၄၀၀၀ မီလီဂရမ် မကျော်ပါနှင့်။',sideEffects:'ပုံမှန်ပမာဏတွင် ဘေးထွက်ဆိုးကျိုး နည်း၏။ မလိုအပ်သောပမာဏ သောက်ပါက အသည်းထိခိုက်နိုင်သည်။',warnings:'အရက်ရှောင်ပါ။ Paracetamol ပါသောဆေးများနှင့် မပေါင်းပါနှင့်။'},
+    ja:{name:'パラセタモール（アセトアミノフェン）',cls:'解熱鎮痛剤',purpose:'頭痛・体の痛みを和らげ、解熱に使用。',howTake:'500～1000mgを4～6時間おき。1日4000mgを超えないこと。',sideEffects:'通常量では副作用まれ。過剰摂取は肝障害を引き起こす。',warnings:'飲酒は避けること。他のアセトアミノフェン製品と併用しない。'}
+  },
+  'ibuprofen':{
+    en:{name:'Ibuprofen',cls:'NSAID',purpose:'Relieves pain, reduces fever and inflammation.',howTake:'200–400mg every 4–6 hours. Always take with food.',sideEffects:'Stomach pain, nausea, heartburn. Long-term: kidney issues.',warnings:'Avoid with kidney/heart disease. Not for pregnancy 3rd trimester.'},
+    my:{name:'အိုင်ဘူပရိုဖင် (Ibuprofen)',cls:'ရောင်ရမ်းသက်သာဆေး',purpose:'နာကျင်မှု၊ ရောင်ရမ်းမှုနှင့် အဖျားသက်သာစေသည်။',howTake:'တစ်ကြိမ် ၂၀၀–၄၀၀ မီလီဂရမ်။ အစားနှင့်အတူ သောက်ပါ။',sideEffects:'ဗိုက်နာ၊ ပျို့ချင်မှု။ ရေရှည် ကျောက်ကပ်ထိခိုက်နိုင်သည်။',warnings:'ကျောက်ကပ်ရောဂါ ရှိသူများ မသောက်ပါနှင့်။'},
+    ja:{name:'イブプロフェン',cls:'非ステロイド性抗炎症薬',purpose:'痛み・発熱・炎症を和らげます。',howTake:'200～400mgを4～6時間おき。必ず食後に服用。',sideEffects:'胃痛、吐き気、胸やけ。長期使用で腎臓問題。',warnings:'腎臓病・心臓病の方は禁忌。妊娠後期は不可。'}
+  },
+  'amoxicillin':{
+    en:{name:'Amoxicillin',cls:'Antibiotic (Penicillin)',purpose:'Treats bacterial infections: ear, throat, chest, urinary, skin.',howTake:'250–500mg every 8 hours. Complete the full course.',sideEffects:'Diarrhea, nausea, rash. Rare allergic reaction.',warnings:'Tell doctor if allergic to penicillin. Always finish full course.'},
+    my:{name:'အမောဇ်စီလင် (Amoxicillin)',cls:'ဘက်တီးရီးယားဆေး',purpose:'ကန်ဆိုင်၊ လည်ချောင်း၊ ဆီးလမ်းကြောင်း ဘက်တီးရီးယားကူးစက်ရောဂါ ကုသသည်။',howTake:'တစ်ကြိမ် ၂၅၀–၅၀၀ မီလီဂရမ်။ ၈ နာရီ တစ်ကြိမ်။ ဆေးတစ်သင်း ပြည့်ပြည့်ဝဝ သောက်ပါ။',sideEffects:'ဝမ်းပျက်၊ ပျို့ချင်မှု၊ အသားယားယံ။',warnings:'ပင်ဆင်စီလင် ဓာတ်မတည့်ပါက ဆရာဝန်ကို ပြောပါ။'},
+    ja:{name:'アモキシシリン',cls:'抗生物質（ペニシリン系）',purpose:'細菌性感染症（耳・咽頭・気管支・尿路）の治療。',howTake:'250～500mgを8時間おき。処方分を飲み切ること。',sideEffects:'下痢、吐き気、発疹。稀にアレルギー反応。',warnings:'ペニシリンアレルギーは医師に伝えること。'}
+  },
+  'metformin':{
+    en:{name:'Metformin',cls:'Antidiabetic (Biguanide)',purpose:'Controls blood sugar in type 2 diabetes.',howTake:'500–2000mg daily. Start low, increase gradually. Always take with meals.',sideEffects:'Nausea, diarrhea, stomach pain (usually improves).',warnings:'Avoid with severe kidney disease. Limit alcohol.'},
+    my:{name:'မက်ဖော်မင် (Metformin)',cls:'ဆီးချိုဆေး',purpose:'အမျိုးအစား ၂ ဆီးချိုရောဂါတွင် သွေးတွင်းသကြားဓာတ် ထိန်းချုပ်ရန်။',howTake:'နေ့ ၅၀၀ မီလီဂရမ်မှ တဖြည်းဖြည်းတိုး။ အစားနှင့်အတူ သောက်ပါ။',sideEffects:'ပျို့ချင်မှု၊ ဝမ်းပျက်၊ ဗိုက်နာ (မကြာမီ ပြောင်းသွားမည်)။',warnings:'ကျောက်ကပ်ချို့ယွင်းနေသူများ မသောက်ပါနှင့်။ အရက် ရှောင်ပါ။'},
+    ja:{name:'メトホルミン',cls:'経口血糖降下薬',purpose:'2型糖尿病の血糖コントロール。',howTake:'1日500mgから開始し徐々に増量。必ず食事と一緒に服用。',sideEffects:'吐き気、下痢、腹痛（数週間で改善することが多い）。',warnings:'重篤な腎臓病の場合は禁忌。過度の飲酒を避けること。'}
+  },
+  'omeprazole':{
+    en:{name:'Omeprazole',cls:'Proton Pump Inhibitor',purpose:'Reduces stomach acid. Treats heartburn, GERD, stomach ulcers.',howTake:'20–40mg once daily, 30–60 min before meals.',sideEffects:'Headache, nausea, diarrhea. Long-term may affect B12/magnesium.',warnings:'Consult doctor if using more than 14 days.'},
+    my:{name:'အိုမီပရာဇောလ် (Omeprazole)',cls:'အစာအိမ်အက်ဆစ်လျှော့ဆေး',purpose:'ဂက်ဆတ်ရစ်၊ အစာအိမ်အနာ ကုသသည်။',howTake:'နေ့ ၂၀–၄၀ မီလီဂရမ်။ အစာမစားမီ ၃၀–၆၀ မိနစ် သောက်ပါ။',sideEffects:'ခေါင်းကိုက်ခြင်း၊ ပျို့ချင်မှု၊ ဝမ်းပျက်ခြင်း။',warnings:'၁၄ ရက်ထက်ပိုသောက်ပါက ဆရာဝန်နှင့် တိုင်ပင်ပါ။'},
+    ja:{name:'オメプラゾール',cls:'プロトンポンプ阻害薬',purpose:'胃酸を抑制。逆流性食道炎・胃潰瘍の治療。',howTake:'1日20～40mgを食事の30～60分前に服用。',sideEffects:'頭痛、吐き気、下痢。長期使用はB12・マグネシウムに影響。',warnings:'14日以上服用する場合は医師に相談。'}
+  },
+  'cetirizine':{
+    en:{name:'Cetirizine',cls:'Antihistamine',purpose:'Treats allergy symptoms: hay fever, hives, itchy eyes, runny nose.',howTake:'10mg once daily. Evening preferred to minimize drowsiness.',sideEffects:'Mild drowsiness, dry mouth, headache.',warnings:'May cause drowsiness — avoid driving if affected.'},
+    my:{name:'စီတီရီဇင်း (Cetirizine)',cls:'ဓာတ်မတည့်မှုဆေး',purpose:'နှာဖျားခြင်း၊ မျက်လုံးယားယံ၊ အသားယားယံ သက်သာစေသည်။',howTake:'တစ်ရက် ၁၀ မီလီဂရမ် တစ်ကြိမ်။ ညနေပိုင်း သောက်ပါ။',sideEffects:'အိပ်ငိုမှု (နည်း)၊ ပါးစပ်ခြောက်ခြင်း။',warnings:'ယာဉ်မောင်းမတိုင်မှီ သတိရပါ။'},
+    ja:{name:'セチリジン',cls:'抗ヒスタミン薬',purpose:'花粉症・蕁麻疹・目のかゆみ・鼻水の治療。',howTake:'1日10mgを1回。眠気を最小限にするため夕方推奨。',sideEffects:'軽度の眠気、口の渇き、頭痛。',warnings:'眠気が出た場合は運転を避けてください。'}
+  },
+  'vitamin c':{
+    en:{name:'Vitamin C',cls:'Vitamin / Supplement',purpose:'Supports immunity, antioxidant protection, collagen synthesis.',howTake:'65–90mg/day RDA. Up to 1000–2000mg supplement. Any time.',sideEffects:'High doses: nausea, diarrhea, kidney stones (rare).',warnings:'Do not exceed 2000mg/day. Kidney disease patients consult doctor.'},
+    my:{name:'ဗီတာမင် စီ',cls:'ဗီတာမင်',purpose:'ကိုယ်ခံစွမ်းအား မြင့်တင်ကာ ကော်လာဂျင် ထုတ်ဝေမှုကို ကူညီသည်။',howTake:'တစ်ရက် ၆၅–၉၀ မီလီဂရမ်။ ဖြည့်ဆေးအဖြစ် ၁၀၀၀ မီလီဂရမ် အထိ။',sideEffects:'ပမာဏများပါက ဝမ်းပျက်ခြင်း၊ ကျောက်ကပ်ကျောက်တည် (ရှားပါ)။',warnings:'တစ်ရက် ၂၀၀၀ မီလီဂရမ် မကျော်ပါနှင့်။'},
+    ja:{name:'ビタミンC',cls:'ビタミン・サプリメント',purpose:'免疫機能サポート、抗酸化作用、コラーゲン合成。',howTake:'1日65～90mg（推奨量）。サプリとして1日1000～2000mgまで。',sideEffects:'大量摂取：吐き気・下痢・腎臓結石（まれ）。',warnings:'1日2000mgを超えないこと。'}
+  }
+};
+
+const COMMON = ['paracetamol','ibuprofen','amoxicillin','metformin','omeprazole','cetirizine','vitamin c'];
+
+function renderLookupSuggestions() {
+  document.getElementById('lookupSuggestions').innerHTML = COMMON.map(k =>
+    `<button class="btn btn-ghost btn-sm" onclick="lookupMed('${k}')">${DB[k]?.[lang]?.name?.split('(')[0].trim()||k}</button>`).join('');
+  document.getElementById('lookupResult').innerHTML = `<p style="color:var(--muted);font-size:13px;text-align:center;padding:20px 0;">${t.lookupIntro}</p>`;
+}
+
+function doLookup() {
+  const q = document.getElementById('lookupInput').value.trim().toLowerCase();
+  if (!q) { renderLookupSuggestions(); return; }
+  const key = Object.keys(DB).find(k => k.includes(q)||q.includes(k));
+  if (key) lookupMed(key);
+  else document.getElementById('lookupResult').innerHTML = `<div class="lookup-result" style="text-align:center;padding:28px;"><div style="font-size:36px;margin-bottom:10px;">🔍</div><div style="font-size:15px;font-weight:600;">${t.noResultFor} "${q}"</div><div style="color:var(--muted);font-size:13px;margin-top:5px;">${t.tryAnother}</div></div>`;
+}
+
+function lookupMed(key) {
+  document.getElementById('lookupInput').value = key;
+  const d = DB[key]?.[lang] || DB[key]?.en;
+  if (!d) return;
+  document.getElementById('lookupResult').innerHTML = `
+    <div class="lookup-result">
+      <div class="lookup-name">${d.name}</div>
+      <div class="lookup-class">📌 ${d.cls}</div>
+      <div class="info-block"><div class="info-block-title">🎯 ${t.purpose}</div><div class="info-block-body">${d.purpose}</div></div>
+      <div class="info-block"><div class="info-block-title">📋 ${t.howTake}</div><div class="info-block-body">${d.howTake}</div></div>
+      <div class="info-block"><div class="info-block-title">⚠️ ${t.sideEffects}</div><div class="info-block-body">${d.sideEffects}</div></div>
+      <div class="info-block" style="background:#fff7ed;border:1px solid #fed7aa;"><div class="info-block-title" style="color:#c2410c;">🚨 ${t.warnings}</div><div class="info-block-body">${d.warnings}</div></div>
+    </div>`;
+}
+
+// ════════════════════════════════════════
+//  CLINIC HISTORY
+// ════════════════════════════════════════
+function histKey() { return 'hist_' + (currentUser?.id||'') + '_' + (currentProfile?.id||''); }
+function getHistory() { return JSON.parse(localStorage.getItem(histKey()) || '[]'); }
+function saveHistory(h) { localStorage.setItem(histKey(), JSON.stringify(h)); }
+
+let editingHistId = null;
+let hMedRows = [];
+let activeHistFilter = 'all';
+let viewingHistId = null;
+
+function filterHistory(f) {
+  activeHistFilter = f;
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  document.getElementById('filter'+f.charAt(0).toUpperCase()+f.slice(1))?.classList.add('active');
+  renderHistory();
+}
+
+function renderHistory() {
+  if (!currentProfile) return;
+  renderOtcList();
+  let records = getHistory().sort((a,b) => b.date.localeCompare(a.date));
+  const now = new Date();
+
+  if (activeHistFilter === 'month') {
+    const ym = now.toISOString().slice(0,7);
+    records = records.filter(r => r.date.startsWith(ym));
+  } else if (activeHistFilter === 'year') {
+    const y = now.getFullYear().toString();
+    records = records.filter(r => r.date.startsWith(y));
+  }
+
+  const el = document.getElementById('historyList');
+  if (!records.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">🏥</div><div class="empty-title">${t.noHistory||'No visits yet'}</div><div class="empty-sub">${t.noHistorySub||'Add your first clinic visit'}</div></div>`;
+    return;
+  }
+
+  el.innerHTML = records.map(r => {
+    const medsHtml = (r.medicines||[]).slice(0,3).map(m =>
+      `<div class="hmed-row"><div class="hmed-dot"></div><div><div class="hmed-name">${esc(m.name)}</div>${m.purpose?`<div class="hmed-purpose">${esc(m.purpose)}</div>`:''}</div></div>`
+    ).join('');
+    const moreCount = (r.medicines||[]).length - 3;
+
+    return `
+    <div class="history-card" onclick="viewHistory('${r.id}')">
+      <div class="history-top">
+        <div class="history-icon">🏥</div>
+        <div class="history-info">
+          <div class="history-date">📅 ${formatDate(r.date)}</div>
+          <div class="history-clinic">${esc(r.clinic||'—')}</div>
+          ${r.disease ? `<div class="history-disease">🩺 ${esc(r.disease)}</div>` : ''}
+          <div class="history-meta">
+            ${r.location ? `📍 ${esc(r.location)}` : ''}
+            ${r.doctor ? (r.location?' · ':'')+`👨‍⚕️ ${esc(r.doctor)}` : ''}
+          </div>
+        </div>
+        <div class="history-actions" onclick="event.stopPropagation()">
+          <button class="btn btn-ghost btn-icon btn-sm" onclick="openHistoryForm('${r.id}')">✏️</button>
+          <button class="btn btn-ghost btn-icon btn-sm" onclick="confirmDeleteHistory('${r.id}')">🗑️</button>
+        </div>
+      </div>
+      ${(r.medicines||[]).length > 0 ? `
+      <div class="history-meds">
+        <div class="history-meds-title">💊 ${t.prescribedMeds||'Prescribed Medicines'}</div>
+        ${medsHtml}
+        ${moreCount > 0 ? `<div style="font-size:12px;color:var(--muted);margin-top:4px;">+${moreCount} more...</div>` : ''}
+      </div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return '—';
+  const d = new Date(dateStr + 'T00:00:00');
+  const opts = { year:'numeric', month:'long', day:'numeric' };
+  return d.toLocaleDateString(lang==='ja'?'ja-JP':'en-US', opts);
+}
+
+function openHistoryForm(id) {
+  editingHistId = id || null;
+  hMedRows = [];
+  document.getElementById('histFormTitle').textContent = id ? (t.histEditTitle||'Edit Visit') : (t.histFormTitle||'Add Visit');
+
+  if (id) {
+    const r = getHistory().find(x => x.id === id);
+    if (r) {
+      document.getElementById('hfDate').value = r.date || '';
+      document.getElementById('hfClinic').value = r.clinic || '';
+      document.getElementById('hfLocation').value = r.location || '';
+      document.getElementById('hfDoctor').value = r.doctor || '';
+      document.getElementById('hfDisease').value = r.disease || '';
+      document.getElementById('hfNotes').value = r.notes || '';
+      hMedRows = (r.medicines || []).map(m => ({...m}));
+    }
+  } else {
+    document.getElementById('hfDate').value = new Date().toISOString().slice(0,10);
+    document.getElementById('hfClinic').value = '';
+    document.getElementById('hfLocation').value = '';
+    document.getElementById('hfDoctor').value = '';
+    document.getElementById('hfDisease').value = '';
+    document.getElementById('hfNotes').value = '';
+    hMedRows = [{ name:'', purpose:'' }];
+  }
+
+  renderHMedRows();
+  closeModal('historyDetailModal');
+  openModal('historyFormModal');
+}
+
+function renderHMedRows() {
+  const el = document.getElementById('hfMedsList');
+  el.innerHTML = hMedRows.map((m, i) => `
+    <div class="hmed-entry" id="hmedrow${i}">
+      <div class="hmed-entry-fields">
+        <input type="text" class="form-input" value="${esc(m.name)}" placeholder="${t.medNamePlaceholder||'Medicine name'}"
+          oninput="hMedRows[${i}].name=this.value" style="font-size:13px;padding:8px 10px;">
+        <input type="text" class="form-input" value="${esc(m.purpose)}" placeholder="${t.medPurposePlaceholder||'Purpose / what it is for'}"
+          oninput="hMedRows[${i}].purpose=this.value" style="font-size:13px;padding:8px 10px;">
+      </div>
+      <button class="hmed-remove" onclick="removeHMedRow(${i})">×</button>
+    </div>`).join('');
+}
+
+function addHMedRow() {
+  hMedRows.push({ name:'', purpose:'' });
+  renderHMedRows();
+  // Focus new row
+  setTimeout(() => {
+    const rows = document.querySelectorAll('#hfMedsList .hmed-entry');
+    if (rows.length) rows[rows.length-1].querySelector('input').focus();
+  }, 50);
+}
+
+function removeHMedRow(i) {
+  hMedRows.splice(i, 1);
+  renderHMedRows();
+}
+
+function saveHistoryRecord() {
+  const date = document.getElementById('hfDate').value;
+  if (!date) { document.getElementById('hfDate').focus(); return; }
+
+  const record = {
+    id: editingHistId || 'h' + Date.now(),
+    date,
+    clinic:   document.getElementById('hfClinic').value.trim(),
+    location: document.getElementById('hfLocation').value.trim(),
+    doctor:   document.getElementById('hfDoctor').value.trim(),
+    disease:  document.getElementById('hfDisease').value.trim(),
+    notes:    document.getElementById('hfNotes').value.trim(),
+    medicines: hMedRows.filter(m => m.name.trim()),
+  };
+
+  const hist = getHistory();
+  if (editingHistId) {
+    const idx = hist.findIndex(x => x.id === editingHistId);
+    if (idx !== -1) hist[idx] = record;
+    else hist.push(record);
+  } else {
+    hist.push(record);
+  }
+
+  saveHistory(hist);
+  closeModal('historyFormModal');
+  if (currentPage === 'history') renderHistory();
+  showNotif('✅ Record saved', record.clinic || record.disease || 'Clinic visit saved');
+}
+
+function viewHistory(id) {
+  viewingHistId = id;
+  const r = getHistory().find(x => x.id === id);
+  if (!r) return;
+
+  document.getElementById('hdTitle').textContent = r.clinic || (t.hdTitleLabel||'Visit Details');
+
+  const medsHtml = (r.medicines||[]).length > 0
+    ? `<div class="info-block"><div class="info-block-title">💊 ${t.prescribedMeds||'Prescribed Medicines'}</div>
+        ${r.medicines.map(m=>`<div class="hmed-row" style="margin-bottom:8px;"><div class="hmed-dot"></div><div><div class="hmed-name">${esc(m.name)}</div>${m.purpose?`<div class="hmed-purpose">${esc(m.purpose)}</div>`:''}</div></div>`).join('')}
+       </div>` : '';
+
+  document.getElementById('hdContent').innerHTML = `
+    <div class="info-block">
+      <div class="info-block-title">📅 ${t.hfLblDate||'Visit Date'}</div>
+      <div class="info-block-body" style="font-weight:700;">${formatDate(r.date)}</div>
+    </div>
+    ${r.clinic ? `<div class="info-block"><div class="info-block-title">🏥 ${t.hfLblClinic||'Clinic'}</div><div class="info-block-body">${esc(r.clinic)}</div></div>` : ''}
+    ${r.location ? `<div class="info-block"><div class="info-block-title">📍 ${t.hfLblLocation||'Location'}</div><div class="info-block-body">${esc(r.location)}</div></div>` : ''}
+    ${r.doctor ? `<div class="info-block"><div class="info-block-title">👨‍⚕️ ${t.hfLblDoctor||'Doctor'}</div><div class="info-block-body">${esc(r.doctor)}</div></div>` : ''}
+    ${r.disease ? `<div class="info-block" style="background:#eff6ff;border:1px solid #bfdbfe;"><div class="info-block-title" style="color:#1d4ed8;">🩺 ${t.hfLblDisease||'Diagnosis'}</div><div class="info-block-body" style="font-weight:700;">${esc(r.disease)}</div></div>` : ''}
+    ${medsHtml}
+    ${r.notes ? `<div class="info-block"><div class="info-block-title">📝 ${t.hfLblNotes||'Notes'}</div><div class="info-block-body">${esc(r.notes)}</div></div>` : ''}
+  `;
+
+  openModal('historyDetailModal');
+}
+
+function editHistoryFromDetail() {
+  if (viewingHistId) openHistoryForm(viewingHistId);
+}
+
+function confirmDeleteHistory(id) {
+  if (!confirm(t.deleteHistConfirm||'Delete this record?')) return;
+  saveHistory(getHistory().filter(x => x.id !== id));
+  closeModal('historyDetailModal');
+  renderHistory();
+}
+
+function deleteHistoryRecord() {
+  if (viewingHistId) confirmDeleteHistory(viewingHistId);
+}
+
+// Called from scan flow — pre-fill history form with scanned data
+function openHistoryFromScan(clinicHint, medsArr, schedHint) {
+  editingHistId = null;
+  hMedRows = medsArr.length > 0
+    ? medsArr.map(m => ({ name: m.name, purpose: m.dosage || '' }))
+    : [{ name:'', purpose:'' }];
+  document.getElementById('hfDate').value = new Date().toISOString().slice(0,10);
+  document.getElementById('hfClinic').value = clinicHint || '';
+  document.getElementById('hfLocation').value = '';
+  document.getElementById('hfDoctor').value = '';
+  document.getElementById('hfDisease').value = '';
+  document.getElementById('hfNotes').value = schedHint || '';
+  renderHMedRows();
+  document.getElementById('histFormTitle').textContent = t.histFormTitle||'Add Clinic Visit';
+  closeModal('scanModal');
+  openModal('historyFormModal');
+}
+
+// Seed demo history records
+function seedDemoHistory(uid, pid1) {
+  const key = 'hist_' + uid + '_' + pid1;
+  if (localStorage.getItem(key)) return;
+  const records = [
+    {
+      id:'dh1', date:'2026-06-16',
+      clinic:'そうごう薬局 綾瀬駅前店', location:'東京都葛飾区小菅4-10-3 サンライズ綾瀬4階',
+      doctor:'小菜孝治', disease:'Common cold / Upper respiratory infection',
+      notes:'7 day course — 1日3回 毎食後',
+      medicines:[
+        {name:'トラネキサム酸錠 500mg', purpose:'Throat inflammation / anti-inflammatory'},
+        {name:'カルボシステイン錠 250mg × 2錠', purpose:'Mucus thinning / expectorant'},
+        {name:'メジコン錠 15mg × 2錠', purpose:'Cough suppressant'},
+      ]
+    },
+    {
+      id:'dh2', date:'2026-03-10',
+      clinic:'Ayase Central Clinic', location:'Tokyo, Adachi',
+      doctor:'Dr. Tanaka', disease:'Seasonal allergy (hay fever)',
+      notes:'Take cetirizine at night. Follow up in 1 month.',
+      medicines:[
+        {name:'Cetirizine 10mg', purpose:'Antihistamine — hay fever, runny nose, itchy eyes'},
+      ]
+    },
+    {
+      id:'dh3', date:'2025-11-05',
+      clinic:'Tokyo General Hospital', location:'Tokyo, Shinjuku',
+      doctor:'Dr. Yamamoto', disease:'Annual health check — all normal',
+      notes:'Blood pressure: 118/76. Blood sugar: normal.',
+      medicines:[]
+    }
+  ];
+  localStorage.setItem(key, JSON.stringify(records));
+}
+
+// ════════════════════════════════════════
+//  SCAN / OCR
+// ════════════════════════════════════════
+let scanImg = null;
+let detMeds = [];
+let detSchedule = null;
+
+function openScanModal() { scanImg=null; detMeds=[]; showScanStep(1); openModal('scanModal'); }
+function resetScan() { scanImg=null; detMeds=[]; document.getElementById('scanFile').value=''; document.getElementById('scanPreviewWrap').style.display='none'; document.getElementById('scanReadBtn').style.display='none'; showScanStep(1); }
+function showScanStep(n) { [1,2,3,4].forEach(i=>{ document.getElementById('scanS'+i).style.display=i===n?'block':'none'; }); }
+
+function handleScanFile(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    scanImg = ev.target.result;
+    document.getElementById('scanPreviewImg').src = scanImg;
+    document.getElementById('scanPreviewWrap').style.display = 'flex';
+    document.getElementById('scanReadBtn').style.display = 'flex';
+  };
+  r.readAsDataURL(file);
+}
+
+async function startOCR() {
+  if (!scanImg) return;
+  showScanStep(2);
+  try {
+    const worker = await Tesseract.createWorker(['jpn','eng'], 1, {
+      logger: m => {
+        if (m.status==='recognizing text') {
+          const p = Math.round((m.progress||0)*100);
+          document.getElementById('ocrFill').style.width = p+'%';
+          document.getElementById('ocrPct').textContent = p+'%';
+        }
+      }
+    });
+    const { data: { text } } = await worker.recognize(scanImg);
+    await worker.terminate();
+    document.getElementById('rawBox').textContent = text;
+    document.getElementById('rawBox2').textContent = text;
+    parseOCR(text);
+  } catch(e) { showScanStep(4); }
+}
+
+function parseOCR(raw) {
+  const lines = raw.split('\n').map(l=>l.trim()).filter(l=>l.length>1);
+  detSchedule = detectSchedule(raw);
+  detMeds = [];
+  const skip = /診療所|薬局|調剤|FAX|TEL|東京|年月日|患者|様$|用法|日分|毎食|^\d+$|^[ぁ-ん]{1,2}$/;
+  lines.forEach(line => {
+    if (skip.test(line) || line.length < 3) return;
+    const hasMed = /錠|散|カプセル|液|軟膏|クリーム|テープ/.test(line);
+    const hasMg  = /\d+\s*(?:mg|g|μg)/i.test(line);
+    if (!hasMed && !hasMg) return;
+    const mgM = line.match(/(\d+(?:\.\d+)?)\s*(mg|g|μg)/i);
+    const dosage = mgM ? mgM[1]+mgM[2] : '';
+    const perM = line.match(/1回\s*(\d+)\s*(?:錠|カプセル)|(\d+)\s*(?:錠|カプセル)\s*$/);
+    const per = perM ? (perM[1]||perM[2]) : '1';
+    let name = line.replace(/1回\s*\d+\s*(?:錠|カプセル)/g,'').replace(/\d+\s*(?:錠|カプセル)\s*$/g,'').replace(/「[^」]*」/g,'').replace(/\s+/g,' ').trim();
+    if (name.length >= 3) {
+      detMeds.push({ id:'d'+Date.now()+'_'+Math.random(), name, dosage: dosage+(per!=='1'?` × ${per}錠`:''),
+        type:/錠/.test(line)?'💊 Tablet':/カプセル/.test(line)?'🔵 Capsule':'💊 Tablet',
+        times: schedToTimes(detSchedule), notes: schedLabel(detSchedule)||'',
+        color: COLORS[detMeds.length%COLORS.length], icon:'💊', sel:true });
+    }
+  });
+  if (!detMeds.length) { showScanStep(4); return; }
+  renderDetected(); showScanStep(3);
+}
+
+function detectSchedule(txt) {
+  if (/1日\s*3回|毎食後/.test(txt)) return '3x';
+  if (/1日\s*2回/.test(txt)) return '2x';
+  if (/1日\s*1回/.test(txt)) return '1x';
+  if (/就寝前|寝る前/.test(txt)) return 'bed';
+  return null;
+}
+
+function schedToTimes(s) {
+  return {  '3x':['08:00','13:00','19:00'],'2x':['08:00','20:00'],'1x':['08:00'],'bed':['22:00'] }[s] || [];
+}
+
+function schedLabel(s) {
+  const m = {'3x':{en:'3× daily after meals',my:'နေ့ ၃ ကြိမ် (အစာပြီး)',ja:'1日3回 毎食後'},
+              '2x':{en:'2× daily',my:'နေ့ ၂ ကြိမ်',ja:'1日2回'},
+              '1x':{en:'Once daily',my:'နေ့ ၁ ကြိမ်',ja:'1日1回'},
+              'bed':{en:'At bedtime',my:'အိပ်ရာမဝင်မှီ',ja:'就寝前'}};
+  return s && m[s] ? (m[s][lang]||m[s].en) : '';
+}
+
+function renderDetected() {
+  const badge = document.getElementById('scanScheduleBadge');
+  if (detSchedule) { badge.textContent='📅 '+schedLabel(detSchedule); badge.style.display='inline-block'; }
+  else badge.style.display='none';
+  document.getElementById('detectedList').innerHTML = detMeds.map((m,i)=>`
+    <div class="detected-card ${m.sel?'selected':''}" id="dc${i}" onclick="toggleDet(${i})">
+      <div class="detected-check" id="dck${i}">${m.sel?'✓':''}</div>
+      <div class="detected-name">💊 ${esc(m.name)}</div>
+      <div class="detected-detail">${m.dosage?esc(m.dosage)+' · ':''} ${esc(m.type)}${m.times.length?' · ⏰ '+m.times.join(', '):''}</div>
+    </div>`).join('');
+}
+
+function toggleDet(i) {
+  detMeds[i].sel=!detMeds[i].sel;
+  document.getElementById('dc'+i).classList.toggle('selected',detMeds[i].sel);
+  document.getElementById('dck'+i).textContent=detMeds[i].sel?'✓':'';
+}
+
+function toggleRaw() {
+  const b=document.getElementById('rawBox');
+  const t2=document.getElementById('rawToggle');
+  const h=b.style.display==='none'||!b.style.display;
+  b.style.display=h?'block':'none';
+  t2.textContent=h?T[lang].rawToggleHide:T[lang].rawToggle;
+}
+
+function scanSaveAsHistory() {
+  // Extract clinic name from OCR raw text if possible
+  const raw = document.getElementById('rawBox').textContent || '';
+  const clinicMatch = raw.match(/([^\n]{3,}(?:薬局|診療所|病院|クリニック|医院|ホスピタル)[^\n]*)/);
+  const clinicHint = clinicMatch ? clinicMatch[1].trim() : '';
+  const schedHint = detSchedule ? schedLabel(detSchedule) : '';
+  addDetected(false); // add meds without closing
+  openHistoryFromScan(clinicHint, detMeds.filter(m=>m.sel), schedHint);
+}
+
+function addDetected(doSwitch=true) {
+  const sel=detMeds.filter(m=>m.sel); if(!sel.length) return;
+  const meds=getMeds();
+  sel.forEach(m=>meds.push({id:Date.now().toString()+'_'+Math.random(),name:m.name,dosage:m.dosage,type:m.type,notes:m.notes,times:m.times,color:COLORS[meds.length%COLORS.length],icon:'💊'}));
+  saveMeds(meds);
+  if (doSwitch) { closeModal('scanModal'); switchPage('meds'); }
+  showNotif('✅ '+sel.length+' medicine'+(sel.length>1?'s':'')+' added', sel.map(m=>m.name).join(', '));
+}
+
+// ════════════════════════════════════════
+//  HOME MEDICINE SUMMARY
+// ════════════════════════════════════════
+const DOT_COLORS = ['#3b82f6','#22c55e','#a855f7','#f97316','#ec4899','#06b6d4'];
+
+function renderHomeMedSummary() {
+  if (!currentProfile) return;
+  const meds = getMeds();
+  const el = document.getElementById('homeMedSummary');
+  const sec = document.getElementById('homeMedSummarySection');
+  if (!meds.length) { sec.style.display='none'; return; }
+  sec.style.display='block';
+  el.innerHTML = meds.slice(0,5).map((m,i) => `
+    <div class="home-med-row">
+      <div class="home-med-dot" style="background:${DOT_COLORS[i%DOT_COLORS.length]}"></div>
+      <div class="home-med-name">${esc(m.name)}${m.dosage?` <span style="font-weight:400;font-size:12px;color:var(--muted)">${esc(m.dosage)}</span>`:''}</div>
+      <div class="home-med-times">${(m.times||[]).length ? '⏰ '+m.times.join(', ') : ''}</div>
+    </div>`).join('')
+    + (meds.length > 5 ? `<div style="text-align:center;padding:10px;font-size:13px;color:var(--muted);">+${meds.length-5} more</div>` : '');
+}
+
+// ════════════════════════════════════════
+//  OTC / DRUG STORE PURCHASES
+// ════════════════════════════════════════
+function otcKey() { return 'otc_' + (currentUser?.id||''); }
+function getOtc() { return JSON.parse(localStorage.getItem(otcKey()) || '[]'); }
+function saveOtc2(d) { localStorage.setItem(otcKey(), JSON.stringify(d)); }
+
+let editingOtcId = null;
+
+function openOtcForm(id) {
+  editingOtcId = id || null;
+  if (id) {
+    const r = getOtc().find(x=>x.id===id);
+    if (r) {
+      document.getElementById('otcDate').value = r.date||'';
+      document.getElementById('otcStore').value = r.store||'';
+      document.getElementById('otcMedName').value = r.medName||'';
+      document.getElementById('otcDosage').value = r.dosage||'';
+      document.getElementById('otcPrice').value = r.price||'';
+      document.getElementById('otcPurpose').value = r.purpose||'';
+      document.getElementById('otcNotes').value = r.notes||'';
+      document.getElementById('otcLocation').value = r.location||'';
+    }
+  } else {
+    document.getElementById('otcDate').value = new Date().toISOString().slice(0,10);
+    ['otcStore','otcMedName','otcDosage','otcPrice','otcPurpose','otcNotes','otcLocation'].forEach(id2 => document.getElementById(id2).value='');
+  }
+  openModal('otcModal');
+}
+
+function saveOtc() {
+  const medName = document.getElementById('otcMedName').value.trim();
+  if (!medName) { document.getElementById('otcMedName').focus(); return; }
+  const record = {
+    id: editingOtcId || 'otc'+Date.now(),
+    date:    document.getElementById('otcDate').value,
+    store:   document.getElementById('otcStore').value.trim(),
+    medName,
+    dosage:  document.getElementById('otcDosage').value.trim(),
+    price:   document.getElementById('otcPrice').value.trim(),
+    purpose: document.getElementById('otcPurpose').value.trim(),
+    notes:   document.getElementById('otcNotes').value.trim(),
+    location: document.getElementById('otcLocation').value.trim(),
+  };
+  const data = getOtc();
+  if (editingOtcId) {
+    const idx = data.findIndex(x=>x.id===editingOtcId);
+    if (idx!==-1) data[idx]=record; else data.push(record);
+  } else { data.push(record); }
+  saveOtc2(data);
+  closeModal('otcModal');
+  renderOtcList();
+  showNotif('✅ Saved', record.medName + (record.store?' from '+record.store:''));
+}
+
+function renderOtcList() {
+  const data = getOtc().sort((a,b)=>b.date.localeCompare(a.date));
+  const el = document.getElementById('otcList');
+  if (!el) return;
+  if (!data.length) {
+    el.innerHTML = `<div class="empty-state" style="padding:24px 16px;"><div class="empty-icon" style="font-size:32px;">🛒</div><div class="empty-title" style="font-size:14px;">${t.otcEmpty||'No drug store purchases yet'}</div></div>`;
+    return;
+  }
+  el.innerHTML = data.map(r => `
+    <div class="otc-item">
+      <div class="otc-icon">🛒</div>
+      <div class="otc-info">
+        <div class="otc-name">${esc(r.medName)}</div>
+        <div class="otc-meta">
+          ${r.date?'📅 '+formatDate(r.date):''}
+          ${r.store?' · 🏪 '+esc(r.store):''}
+          ${r.dosage?' · '+esc(r.dosage):''}
+          ${r.price?' · 💰 '+esc(r.price):''}
+          ${r.location?' · 📍 '+esc(r.location):''}
+        </div>
+        ${r.purpose?`<div class="otc-purpose">🎯 ${esc(r.purpose)}</div>`:''}
+        ${r.notes?`<div style="font-size:12px;color:var(--muted);margin-top:3px;font-style:italic;">${esc(r.notes)}</div>`:''}
+      </div>
+      <div style="display:flex;gap:4px;flex-shrink:0;">
+        <button class="btn btn-ghost btn-icon btn-sm" onclick="openOtcForm('${r.id}')">✏️</button>
+        <button class="btn btn-ghost btn-icon btn-sm" onclick="deleteOtc('${r.id}')">🗑️</button>
+      </div>
+    </div>`).join('');
+}
+
+function deleteOtc(id) {
+  if (!confirm(t.deleteHistConfirm||'Delete this record?')) return;
+  saveOtc2(getOtc().filter(x=>x.id!==id));
+  renderOtcList();
+}
+
+// Add OTC strings to translations (runtime patch)
+function patchOtcT() {
+  const p = {
+    en: { otcTitle:'Drug Store Purchases', otcAddLbl:'Add', otcFormTitle:'Drug Store Purchase',
+          otcLblDate:'Purchase Date *', otcLblStore:'Store / Pharmacy Name', otcLblMedName:'Medicine Name *',
+          otcLblDosage:'Dosage / Amount', otcLblPrice:'Price', otcLblPurpose:'Purpose / What it\'s for',
+          otcLblNotes:'Notes', otcLblLocation:'Storage Location', otcCancelBtn:'Cancel', otcSaveBtn:'Save', otcEmpty:'No drug store purchases yet',
+          homeMedSummaryTitle:'My Medicines', homeSeeAllBtn:'See All →', scanSaveHistLbl:'Also save as clinic visit record' },
+    my: { otcTitle:'ဆေးဆိုင်မှ ဝယ်ယူသောဆေးများ', otcAddLbl:'ထည့်မည်', otcFormTitle:'ဆေးဆိုင်မှ ဝယ်ယူမှု',
+          otcLblDate:'ဝယ်သောနေ့ *', otcLblStore:'ဆေးဆိုင်အမည်', otcLblMedName:'ဆေးအမည် *',
+          otcLblDosage:'ဆေးပမာဏ', otcLblPrice:'ဈေးနှုန်း', otcLblPurpose:'ဆေးသောက်ရသည့် အကြောင်းရင်း',
+          otcLblNotes:'မှတ်ချက်', otcLblLocation:'သိုလှောင်သည့်နေရာ', otcCancelBtn:'မလုပ်တော့ပါ', otcSaveBtn:'သိမ်းဆည်း',
+          otcEmpty:'ဆေးဆိုင်မှ ဝယ်ယူမှု မှတ်တမ်း မရှိသေးပါ',
+          homeMedSummaryTitle:'ကျွန်ုပ်၏ ဆေးများ', homeSeeAllBtn:'အားလုံးကြည့်မည် →', scanSaveHistLbl:'ဆေးခန်းသွားမှု မှတ်တမ်းအဖြစ် သိမ်းဆည်းမည်' },
+    ja: { otcTitle:'ドラッグストア購入記録', otcAddLbl:'追加', otcFormTitle:'ドラッグストア購入',
+          otcLblDate:'購入日 *', otcLblStore:'店舗・薬局名', otcLblMedName:'薬の名前 *',
+          otcLblDosage:'用量・数量', otcLblPrice:'価格', otcLblPurpose:'目的・何のための薬か',
+          otcLblNotes:'メモ', otcLblLocation:'保管場所', otcCancelBtn:'キャンセル', otcSaveBtn:'保存',
+          otcEmpty:'ドラッグストアの購入記録はまだありません',
+          homeMedSummaryTitle:'私の薬', homeSeeAllBtn:'すべて見る →', scanSaveHistLbl:'受診記録としても保存する' },
+  };
+  Object.keys(p).forEach(l => { if (T[l]) Object.assign(T[l], p[l]); });
+}
+
+// ════════════════════════════════════════
+//  NOTIFICATIONS
+// ════════════════════════════════════════
+function checkNotifBanner() {
+  if (!('Notification' in window)||Notification.permission==='granted') document.getElementById('notifBanner').classList.add('hidden');
+}
+
+function requestNotifPerm() {
+  if (!('Notification' in window)) return;
+  Notification.requestPermission().then(p=>{
+    if(p==='granted'){document.getElementById('notifBanner').classList.add('hidden');showNotif('✅ Alerts enabled','Medicine reminders are on');}
+  });
+}
+
+function showNotif(title, body) {
+  document.getElementById('notifTitle').textContent=title;
+  document.getElementById('notifBody').textContent=body;
+  const p=document.getElementById('notifPopup'); p.classList.add('show');
+  setTimeout(()=>p.classList.remove('show'),4500);
+}
+
+function checkAlerts() {
+  if (!currentProfile) return;
+  const now=new Date();
+  const cur=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  getMeds().forEach(m=>(m.times||[]).forEach(tm=>{
+    if(tm===cur&&!isTaken(m.id,tm)){
+      const msg=`${T[lang].reminderBody} ${m.name}${m.dosage?' '+m.dosage:''}`;
+      showNotif(T[lang].reminderTitle,msg);
+      if(Notification.permission==='granted'){try{new Notification(T[lang].reminderTitle,{body:msg});}catch(e){}}
+    }
+  }));
+}
+
+// ════════════════════════════════════════
+//  MODALS
+// ════════════════════════════════════════
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function closeBgModal(e,id) { if(e.target===e.currentTarget) closeModal(id); }
+
+// ════════════════════════════════════════
+//  UTILS
+// ════════════════════════════════════════
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function hideAll() {
+  document.getElementById('loginScreen').classList.remove('visible');
+  document.getElementById('profileScreen').classList.remove('visible');
+  document.getElementById('appShell').classList.remove('visible');
+}
+
+// Close profile dropdown on outside click
+document.addEventListener('click', e => {
+  const dd=document.getElementById('profileDropdown');
+  const btn=document.getElementById('avatarBtn');
+  if(dd&&btn&&!dd.contains(e.target)&&!btn.contains(e.target)) dd.classList.remove('open');
+});
+
+// ════════════════════════════════════════
+//  DEMO ACCOUNT SEED
+// ════════════════════════════════════════
+function seedDemoAccount() {
+  if (users.find(u => u.email === 'demo@medicare.app')) return; // already seeded
+
+  const uid = 'demo_user_001';
+  const pid1 = 'demo_profile_phyo';
+  const pid2 = 'demo_profile_mom';
+  const pid3 = 'demo_profile_dad';
+
+  const demoUser = {
+    id: uid,
+    email: 'demo@medicare.app',
+    pwHash: hashPw('demo123'),
+    profiles: [
+      { id: pid1, name: 'Phyo', avatar: '👨' },
+      { id: pid2, name: 'Mom', avatar: '👩' },
+      { id: pid3, name: 'Dad', avatar: '👴' },
+    ]
+  };
+  users.push(demoUser);
+  saveUsers();
+
+  // Phyo's medicines (from the prescription sample)
+  const phyoMeds = [
+    { id: 'm1', name: 'トラネキサム酸錠 500mg', dosage: '500mg × 1錠', type: '💊 Tablet', notes: '1日3回 毎食後 (7日分)', times: ['08:00','13:00','19:00'], color: 'c-blue', icon: '💊' },
+    { id: 'm2', name: 'カルボシステイン錠 250mg', dosage: '250mg × 2錠', type: '💊 Tablet', notes: '1日3回 毎食後 (7日分)', times: ['08:00','13:00','19:00'], color: 'c-green', icon: '💊' },
+    { id: 'm3', name: 'メジコン錠 15mg', dosage: '15mg × 2錠', type: '💊 Tablet', notes: '1日3回 毎食後 (7日分)', times: ['08:00','13:00','19:00'], color: 'c-purple', icon: '💊' },
+  ];
+
+  // Mom's medicines
+  const momMeds = [
+    { id: 'm4', name: 'Metformin', dosage: '500mg', type: '💊 Tablet', notes: 'Take after meal', times: ['08:00','19:00'], color: 'c-orange', icon: '💊' },
+    { id: 'm5', name: 'Omeprazole', dosage: '20mg', type: '💊 Tablet', notes: 'Take 30 min before breakfast', times: ['07:30'], color: 'c-pink', icon: '💊' },
+  ];
+
+  // Dad's medicines
+  const dadMeds = [
+    { id: 'm6', name: 'Aspirin', dosage: '100mg', type: '💊 Tablet', notes: 'Heart protection - take with food', times: ['08:00'], color: 'c-cyan', icon: '💊' },
+    { id: 'm7', name: 'Cetirizine', dosage: '10mg', type: '💊 Tablet', notes: 'Allergy - take at night', times: ['21:00'], color: 'c-blue', icon: '💊' },
+  ];
+
+  localStorage.setItem('meds_' + uid + '_' + pid1, JSON.stringify(phyoMeds));
+  localStorage.setItem('meds_' + uid + '_' + pid2, JSON.stringify(momMeds));
+  localStorage.setItem('meds_' + uid + '_' + pid3, JSON.stringify(dadMeds));
+  seedDemoHistory(uid, pid1);
+}
+
+function fillDemo() {
+  document.getElementById('loginEmail').value = 'demo@medicare.app';
+  document.getElementById('loginPassword').value = 'demo123';
+  // Briefly highlight
+  ['loginEmail','loginPassword'].forEach(id => {
+    const el = document.getElementById(id);
+    el.style.borderColor = 'var(--success)';
+    el.style.background = 'var(--success-light)';
+    setTimeout(() => { el.style.borderColor = ''; el.style.background = ''; }, 1000);
+  });
+}
+
+// ════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', function() {
+  t = T[lang];
+  seedDemoAccount(); // ensure demo account always exists
+  // Apply lang buttons
+  document.querySelectorAll('.lang-btn').forEach(b=>{
+    const map={EN:'en',မြန်:'my',日本:'ja'};
+    const key=Object.keys(map).find(k=>b.textContent.trim()===k);
+    if(key) b.classList.toggle('active',map[key]===lang);
+  });
+  applyT();
+
+  // Try auto-login from session
+  const uid = sessionStorage.getItem('mc_uid');
+  const pid = sessionStorage.getItem('mc_pid');
+  if (uid) {
+    const u = users.find(x=>x.id===uid);
+    if (u) {
+      currentUser = u;
+      if (pid) {
+        const p = (u.profiles||[]).find(x=>x.id===pid);
+        if (p) { currentProfile=p; hideAll(); document.getElementById('appShell').classList.add('visible'); document.getElementById('currentProfileName').textContent=p.name; document.getElementById('avatarBtn').textContent=p.avatar; renderPdProfiles(); checkNotifBanner(); renderAll(); return; }
+      }
+      // Profile not found — show picker
+      showProfilePicker(u);
+      return;
+    }
+  }
+  // No session — show login
+  hideAll();
+  document.getElementById('loginScreen').classList.add('visible');
+});
+</script>
+</body>
+</html>
